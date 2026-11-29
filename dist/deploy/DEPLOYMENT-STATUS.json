@@ -34,13 +34,13 @@
   "archives": {
     "gas": {
       "path": "artifacts/apotek-smart-pos-gas-deployment.zip",
-      "sha256": "8ca553883363cdbe8b60493cff7d67f5651633e3079d714c715e2bdd7d025ea7",
-      "bytes": 498577
+      "sha256": "68cc733dce8343f72d8870777f5cdd5b7db60f118f534d87ebcc16c71f72a155",
+      "bytes": 500315
     },
     "pwa": {
       "path": "artifacts/apotek-smart-pos-pwa-deployment.zip",
-      "sha256": "e9339db87e6d527cdbf212c43b0167e7e9916db33c183bbf244a6563aee5f90e",
-      "bytes": 276392
+      "sha256": "45b9df17445006bfe201783256bcf1c5c45e321ed16675cdf2cc7b48229d6787",
+      "bytes": 276432
     }
   },
   "overall_release_ready": true,

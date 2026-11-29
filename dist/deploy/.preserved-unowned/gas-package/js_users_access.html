@@ -1,0 +1,110 @@
+<!-- Stage 6 inert feature payload: users_access -->
+<script type="text/plain" data-apotek-feature="users_access">
+async function renderManajemenAkses(){
+ if(String(USER?.role||'').toUpperCase()!=='ADMIN'){
+  showToast('Manajemen Akses hanya tersedia untuk Admin.');return;
+ }
+ openModal('🔐 Manajemen Akses Fitur','<div id="featureAccessContent"><div class="muted">Memuat pengaturan akses...</div></div>');
+ let cfg;
+ try{cfg=await call('getFeatureAccess',TOKEN);}catch(e){const host=$('featureAccessContent');if(host)host.innerHTML='<div class="error">'+esc(e.message||e)+'</div>';return;}
+ FEATURE_LABELS=cfg.features||{};
+ const roles=['KASIR','PEMBELIAN','GUDANG'];
+ // Pengelompokan mengikuti Grup Menu pada sidebar; fitur di dalam grup diurutkan A-Z.
+ const accessMenuGroups=[
+   {title:'Dashboard',keys:['dashboard']},
+   {title:'Master Data',keys:['produk','kategori','satuan','rak','supplier','users']},
+   {title:'Pembelian',keys:['rencana','pesanan','pembelian','returBeli']},
+   {title:'Penjualan',keys:['kasir','kasirRecent','kasirRecentActions','kasirSaleNotify','penjualan','returJual','salesDetailAction','salesKebabAction']},
+   {title:'Persediaan',keys:['stok','stokKebabAction','opname','kartuStok','kartuStokKebabAction']},
+   {title:'Laporan & Konfigurasi',keys:['laporan','reportKartuStok','reportLabaRugi','reportPembelian','reportPenjualan','reportPersediaan','reportStokNegatif','reportStokKadaluarsa','reportRetur','reportPriceHistory','profilApotek','pengaturan','backupRestore','printerStruk','auditLog']}
+ ];
+ const groupedKeys=new Set(accessMenuGroups.flatMap(group=>group.keys));
+ const extraKeys=Object.keys(FEATURE_LABELS).filter(key=>!groupedKeys.has(key));
+ if(extraKeys.length)accessMenuGroups.push({title:'Lainnya',keys:extraKeys});
+ let rows='';
+ accessMenuGroups.forEach(group=>{
+   const keys=group.keys.filter(key=>Object.prototype.hasOwnProperty.call(FEATURE_LABELS,key))
+     .sort((a,b)=>String(FEATURE_LABELS[a]).localeCompare(String(FEATURE_LABELS[b]),'id',{sensitivity:'base'}));
+   if(!keys.length)return;
+   rows+=`<tr class="feature-access-group-row"><td colspan="5">${esc(group.title)}</td></tr>`;
+   keys.forEach(key=>{
+     rows+=`<tr><td>${esc(FEATURE_LABELS[key])}</td>${roles.map(role=>`<td><label class="feature-access-cell" title="${esc(role)} — ${esc(FEATURE_LABELS[key])}"><input type="checkbox" class="feature-access-check" data-role="${role}" data-feature="${key}" ${(cfg.roles[role]||[]).includes(key)?'checked':''} aria-label="${esc(role)} — ${esc(FEATURE_LABELS[key])}"></label></td>`).join('')}<td><span class="badge green">Semua</span></td></tr>`;
+   });
+ });
+ const host=$('featureAccessContent');
+ if(!host)return;
+ host.innerHTML=`<div class="muted" style="margin-bottom:12px">Atur fitur yang dapat diakses oleh masing-masing role. Admin selalu memiliki akses penuh.</div><div class="toolbar" style="justify-content:flex-end;margin-bottom:12px"><button class="btn" type="button" onclick="resetFeatureAccessDefaults()">Reset Default</button><button class="btn primary" type="button" onclick="saveFeatureAccessSettings()">Simpan Hak Akses</button></div><div class="section table-wrap"><table class="table feature-access-table"><thead><tr><th>Fitur</th><th>Kasir</th><th>Pembelian</th><th>Gudang</th><th>Admin</th></tr></thead><tbody>${rows}</tbody></table></div><div class="muted" style="margin-top:10px">Catatan: pembatasan menu diterapkan pada antarmuka aplikasi. Operasi yang sudah memiliki pemeriksaan izin backend tetap mengikuti pemeriksaan tersebut.</div>`;
+}
+
+function renderUsersTablePage_(){
+ const host=$('userManagementTableHost');
+ if(!host)return;
+ const rows=USERS_VISIBLE_ROWS.map((x,i)=>`<tr>
+  <td>${esc(x.Username)}</td><td>${esc(x.Nama)}</td><td>${esc(x.Email||'')}</td>
+  <td>${esc(x.Role||'')}</td><td>${esc(x.Status||'')}</td>
+  <td class="user-actions-cell"><div class="user-actions">
+   <button class="btn sm icon-btn user-action-btn" onclick="editManagedUser_(${i})" title="Edit" aria-label="Edit" type="button">${apotekSvg('edit')}</button>
+   <button class="btn sm danger icon-btn user-action-btn" type="button" title="Nonaktifkan pengguna" aria-label="Nonaktifkan pengguna" onclick="disableManagedUser_(${i})">${apotekSvg('power')}</button>
+   <button class="btn sm danger icon-btn user-action-btn" type="button" title="Hapus pengguna" aria-label="Hapus pengguna" onclick="deleteManagedUser_(${i})">${apotekSvg('trash')}</button>
+  </div></td>
+ </tr>`);
+ const total=USERS_TOTAL_RECORDS;
+ const start=total?(USERS_CURRENT_PAGE-1)*USERS_PAGE_SIZE+1:0;
+ const to=Math.min(USERS_CURRENT_PAGE*USERS_PAGE_SIZE,total);
+ const tableHtml=total?table(['Username','Nama','Email','Role','Status','Aksi'],rows):'<div class="muted" style="padding:18px 8px;text-align:center">'+(USERS_SEARCH_QUERY?'Tidak ada pengguna yang cocok dengan pencarian.':'Belum ada data pengguna.')+'</div>';
+ host.innerHTML=tableHtml+`<div class="users-pagination" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px">
+  <span class="muted" style="font-size:12px">Menampilkan ${start}–${to} dari ${total} pengguna</span>
+  <div style="display:flex;align-items:center;gap:8px">
+   <button class="btn sm" type="button" onclick="changeUsersPage_(-1)" ${USERS_CURRENT_PAGE<=1?'disabled':''}>‹ Sebelumnya</button>
+   <span class="muted" style="font-size:12px">Halaman ${USERS_CURRENT_PAGE} / ${USERS_TOTAL_PAGES}</span>
+   <button class="btn sm" type="button" onclick="changeUsersPage_(1)" ${USERS_CURRENT_PAGE>=USERS_TOTAL_PAGES?'disabled':''}>Berikutnya ›</button>
+  </div>
+ </div>`;
+}
+
+async function renderUsers(){
+ const renderSequence=++USERS_RENDER_SEQUENCE;
+ const isAdmin=String(USER?.role||'').toUpperCase()==='ADMIN';
+ const canDelegate=isAdmin&&!USER?.isLicenseOwner;
+ USERS_RENDER_CACHE=[];USERS_VISIBLE_ROWS=[];USERS_CURRENT_PAGE=1;USERS_SEARCH_QUERY='';
+ USERS_TOTAL_RECORDS=0;USERS_TOTAL_PAGES=1;USERS_REQUEST_SEQUENCE++;
+
+ // Kerangka halaman ditampilkan sebelum request selesai agar navigasi tetap responsif.
+ $('view').innerHTML=`<div class="toolbar" style="justify-content:space-between;align-items:center">
+   <button class="btn primary" onclick="userForm()">+ Tambah Pengguna</button>
+   ${isAdmin?'<button class="btn" type="button" onclick="renderManajemenAkses()">🔐 Manajemen Akses</button>':''}
+  </div>
+  ${canDelegate?`
+   <div id="userAdminLicensePanel" class="card section" style="border-left:4px solid var(--primary);margin-bottom:14px">
+    <h3 style="margin:0 0 8px">Lisensi Admin Anda</h3>
+    <div class="muted">Memuat informasi lisensi...</div>
+   </div>
+   <div id="userDelegatedLicensePanel" class="card section" style="border-left:4px solid var(--primary)">
+    <h3 style="margin:0 0 8px">Lisensi Pengguna Bawahan</h3>
+    <div class="muted">Memuat daftar lisensi pengguna bawahan...</div>
+   </div>`:''}
+  <section class="users-management-card" aria-label="Daftar Pengguna">
+   <div class="users-management-head">
+    <div class="users-management-title">
+     <h3>Daftar Pengguna</h3>
+     <p class="muted">Kelola akun, peran, dan status pengguna aplikasi.</p>
+    </div>
+    <div class="users-management-search">
+     <label for="usersTableSearch">Cari Pengguna</label>
+     <input id="usersTableSearch" type="search" placeholder="Username, nama, email, role, atau status..." autocomplete="off" oninput="filterUsersTable_(this.value)">
+    </div>
+   </div>
+   <div id="userManagementTableHost" class="users-management-table-host">
+    <div class="muted" role="status" aria-live="polite" style="padding:24px 8px;text-align:center">Memuat daftar pengguna...</div>
+   </div>
+  </section>`;
+
+ // Data tabel dan panel lisensi berjalan paralel; panel lisensi tidak menahan tabel.
+ void loadUsersPage_(1,'',renderSequence);
+ if(canDelegate){
+  void loadUserLicensePanels_(renderSequence).catch(error=>{
+   console.warn('Panel lisensi pengguna gagal dimuat:',error);
+  });
+ }
+}
+</script>

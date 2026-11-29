@@ -21,12 +21,36 @@ def write_json(path:Path,obj):
     tmp.write_text(json.dumps(obj,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
     tmp.replace(path)
 
+def preserved_unowned_path(marker_path:Path)->Path:
+    # Keep any pre-existing, unmarked directory intact for manual inspection.
+    return ROOT/'dist/deploy/.preserved-unowned'/marker_path.stem
+
+def preflight_owned_dirs(items):
+    # Check every output before moving/replacing any of them, avoiding a
+    # half-updated GAS/PWA package if one destination cannot be preserved.
+    for path, marker_path in items:
+        if not path.exists():
+            continue
+        legacy_marker=path/MARKER
+        if marker_path.is_file() or legacy_marker.is_file():
+            continue
+        backup=preserved_unowned_path(marker_path)
+        if backup.exists():
+            raise RuntimeError(
+                f'Unowned directory still exists and its preservation location is occupied: '
+                f'{path} -> {backup}. Inspect both directories; nothing was changed.'
+            )
+
 def reset_owned_dir(path:Path, marker_path:Path):
     if path.exists():
         legacy_marker=path/MARKER
-        if not marker_path.is_file() and not legacy_marker.is_file():
-            raise RuntimeError(f'Refusing to replace non-generated directory (missing ownership marker): {path}')
-        shutil.rmtree(path)
+        if marker_path.is_file() or legacy_marker.is_file():
+            shutil.rmtree(path)
+        else:
+            backup=preserved_unowned_path(marker_path)
+            backup.parent.mkdir(parents=True,exist_ok=True)
+            shutil.move(str(path),str(backup))
+            print(f'  PRESERVED unowned directory: {backup.relative_to(ROOT)}')
     path.mkdir(parents=True,exist_ok=True)
     marker_path.parent.mkdir(parents=True,exist_ok=True)
     write_json(marker_path,{'builder':'tools/package-deployments.py','owned_output':path.relative_to(ROOT).as_posix()})
@@ -76,8 +100,13 @@ def main():
     gas_dir=ROOT/cfg['outputs']['gas_package_dir']
     pwa_dir=ROOT/cfg['outputs']['pwa_package_dir']
     marker_root=ROOT/'dist/deploy/.markers'
-    reset_owned_dir(gas_dir,marker_root/'gas-package.json')
-    reset_owned_dir(pwa_dir,marker_root/'pwa-package.json')
+    owned_outputs=[
+        (gas_dir,marker_root/'gas-package.json'),
+        (pwa_dir,marker_root/'pwa-package.json'),
+    ]
+    preflight_owned_dirs(owned_outputs)
+    for output_dir, marker_path in owned_outputs:
+        reset_owned_dir(output_dir,marker_path)
 
     gas_files=copy_tree_files(gas_src,gas_dir,exclude_names=('.apotek-build-files.json',))
     gas_extra=copy_tree_files(gas_backend,gas_dir)

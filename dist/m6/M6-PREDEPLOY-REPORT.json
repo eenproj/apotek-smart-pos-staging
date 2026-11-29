@@ -1,19 +1,19 @@
 {
   "stage": "M6 — Pre-Deployment Verification & Staging Release Gate",
-  "generated_at_utc": "2026-11-29T09:06:52Z",
+  "generated_at_utc": "2026-11-29T15:56:38Z",
   "summary": {
-    "passed": 4,
-    "failed": 1,
-    "blocked": 3,
+    "passed": 5,
+    "failed": 2,
+    "blocked": 1,
     "skipped": 0,
     "static_predeploy_ready": false,
     "staging_verified": false,
     "production_release_ready": false
   },
   "staging_probe": {
-    "enabled": false,
-    "gas_url_supplied": false,
-    "pwa_url_supplied": false,
+    "enabled": true,
+    "gas_url_supplied": true,
+    "pwa_url_supplied": true,
     "method": "GET only; no login or transaction mutation"
   },
   "evidence_file": "dist/staging/STAGING-TEST-EVIDENCE.json",
@@ -39,7 +39,7 @@
     {
       "name": "PWA entry and runtime assets",
       "status": "PASS",
-      "detail": "bundle=1118131 bytes; bridge/config present; configured GAS URL is HTTPS",
+      "detail": "bundle=1131954 bytes; bridge/config present; configured GAS URL is HTTPS",
       "critical": true
     },
     {
@@ -50,14 +50,14 @@
     },
     {
       "name": "Staging PWA HTTP probe",
-      "status": "BLOCKED",
-      "detail": "Not run; use --probe with explicit staging PWA URL",
+      "status": "FAIL",
+      "detail": "HTTP Error 404: Not Found",
       "critical": true
     },
     {
       "name": "Staging GAS HTTP probe",
-      "status": "BLOCKED",
-      "detail": "Not run; use --probe with explicit staging GAS /exec URL",
+      "status": "PASS",
+      "detail": "HTTP 200; final host=script.google.com; content-type=text/html; charset=utf-8; GET only",
       "critical": true
     },
     {

@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "project": "APOTEK SMART POS",
+  "build_stage": "M3 — Build Manifest & Source Assembler",
+  "source_of_truth": "src/",
+  "baseline": "Stage 8 (M1 & M2)",
+  "outputs": {
+    "gas_html": "dist/gas/",
+    "pwa_bundle": "dist/pwa/index.bundle.html"
+  },
+  "include_pattern": "<?!= include(\"partial_name\"); ?>",
+  "files": [
+    {
+      "source": "src/app-shell/index.html",
+      "output": "index.html",
+      "kind": "entry",
+      "include_name": null
+    },
+    {
+      "source": "src/app-shell/layout/layout.html",
+      "output": "layout.html",
+      "kind": "html-partial",
+      "include_name": "layout"
+    },
+    {
+      "source": "src/app-shell/layout-snapshots/layout_before_global.html",
+      "output": "layout_before_global.html",
+      "kind": "historical-fragment",
+      "include_name": "layout_before_global"
+    },
+    {
+      "source": "src/app-shell/layout-snapshots/layout_before_integrity_engine.html",
+      "output": "layout_before_integrity_engine.html",
+      "kind": "historical-fragment",
+      "include_name": "layout_before_integrity_engine"
+    },
+    {
+      "source": "src/app-shell/layout-snapshots/layout_before_password_reset.html",
+      "output": "layout_before_password_reset.html",
+      "kind": "historical-fragment",
+      "include_name": "layout_before_password_reset"
+    },
+    {
+      "source": "src/app-shell/layout-snapshots/layout_before_system_health.html",
+      "output": "layout_before_system_health.html",
+      "kind": "historical-fragment",
+      "include_name": "layout_before_system_health"
+    },
+    {
+      "source": "src/app-shell/layout-snapshots/layout_tail.html",
+      "output": "layout_tail.html",
+      "kind": "historical-fragment",
+      "include_name": "layout_tail"
+    },
+    {
+      "source": "src/styles/css_global.html",
+      "output": "css_global.html",
+      "kind": "html-partial",
+      "include_name": "css_global"
+    },
+    {
+      "source": "src/runtime/bootstrap/js_bootstrap.html",
+      "output": "js_bootstrap.html",
+      "kind": "html-partial",
+      "include_name": "js_bootstrap"
+    },
+    {
+      "source": "src/runtime/bootstrap/js_runtime_bootstrap.html",
+      "output": "js_runtime_bootstrap.html",
+      "kind": "html-partial",
+      "include_name": "js_runtime_bootstrap"
+    },
+    {
+      "source": "src/runtime/lifecycle/js_lifecycle_manager.html",
+      "output": "js_lifecycle_manager.html",
+      "kind": "html-partial",
+      "include_name": "js_lifecycle_manager"
+    },
+    {
+      "source": "src/runtime/module-loader/js_feature_loader.html",
+      "output": "js_feature_loader.html",
+      "kind": "html-partial",
+      "include_name": "js_feature_loader"
+    },
+    {
+      "source": "src/runtime/monitoring/js_performance_monitor.html",
+      "output": "js_performance_monitor.html",
+      "kind": "html-partial",
+      "include_name": "js_performance_monitor"
+    },
+    {
+      "source": "src/runtime/head/js_head.html",
+      "output": "js_head.html",
+      "kind": "html-partial",
+      "include_name": "js_head"
+    },
+    {
+      "source": "src/runtime/legacy-core/js_global_core.html",
+      "output": "js_global_core.html",
+      "kind": "html-partial",
+      "include_name": "js_global_core"
+    },
+    {
+      "source": "src/shared/formatting/js_shared_formatting.html",
+      "output": "js_shared_formatting.html",
+      "kind": "html-partial",
+      "include_name": "js_shared_formatting"
+    },
+    {
+      "source": "src/shared/dialogs/js_shared_dialogs.html",
+      "output": "js_shared_dialogs.html",
+      "kind": "html-partial",
+      "include_name": "js_shared_dialogs"
+    },
+    {
+      "source": "src/shared/dom/js_shared_dom.html",
+      "output": "js_shared_dom.html",
+      "kind": "html-partial",
+      "include_name": "js_shared_dom"
+    },
+    {
+      "source": "src/shared/tables/js_shared_tables.html",
+      "output": "js_shared_tables.html",
+      "kind": "html-partial",
+      "include_name": "js_shared_tables"
+    },
+    {
+      "source": "src/features/dashboard/js_dashboard.html",
+      "output": "js_dashboard.html",
+      "kind": "html-partial",
+      "include_name": "js_dashboard"
+    },
+    {
+      "source": "src/features/master-data/js_master_data.html",
+      "output": "js_master_data.html",
+      "kind": "html-partial",
+      "include_name": "js_master_data"
+    },
+    {
+      "source": "src/features/procurement/js_procurement.html",
+      "output": "js_procurement.html",
+      "kind": "html-partial",
+      "include_name": "js_procurement"
+    },
+    {
+      "source": "src/features/cashier-sales/js_kasir_sales.html",
+      "output": "js_kasir_sales.html",
+      "kind": "html-partial",
+      "include_name": "js_kasir_sales"
+    },
+    {
+      "source": "src/features/inventory-stock/js_inventory_stock.html",
+      "output": "js_inventory_stock.html",
+      "kind": "html-partial",
+      "include_name": "js_inventory_stock"
+    },
+    {
+      "source": "src/features/scanner-printer/js_scanner_printer.html",
+      "output": "js_scanner_printer.html",
+      "kind": "html-partial",
+      "include_name": "js_scanner_printer"
+    },
+    {
+      "source": "src/features/users-access/js_users_access.html",
+      "output": "js_users_access.html",
+      "kind": "html-partial",
+      "include_name": "js_users_access"
+    },
+    {
+      "source": "src/features/tenant-license/js_tenant_license.html",
+      "output": "js_tenant_license.html",
+      "kind": "html-partial",
+      "include_name": "js_tenant_license"
+    },
+    {
+      "source": "src/features/reports-audit/js_reports_audit.html",
+      "output": "js_reports_audit.html",
+      "kind": "html-partial",
+      "include_name": "js_reports_audit"
+    },
+    {
+      "source": "src/features/profile-settings/js_profile_settings.html",
+      "output": "js_profile_settings.html",
+      "kind": "html-partial",
+      "include_name": "js_profile_settings"
+    },
+    {
+      "source": "src/features/account-access/password-reset/js_password_reset.html",
+      "output": "js_password_reset.html",
+      "kind": "html-partial",
+      "include_name": "js_password_reset"
+    },
+    {
+      "source": "src/features/system-health/js_system_health.html",
+      "output": "js_system_health.html",
+      "kind": "html-partial",
+      "include_name": "js_system_health"
+    },
+    {
+      "source": "src/features/system-health/js_system_health_menu.html",
+      "output": "js_system_health_menu.html",
+      "kind": "html-partial",
+      "include_name": "js_system_health_menu"
+    },
+    {
+      "source": "src/features/data-integrity/js_integrity_engine.html",
+      "output": "js_integrity_engine.html",
+      "kind": "html-partial",
+      "include_name": "js_integrity_engine"
+    }
+  ],
+  "notes": [
+    "All HTML source files are copied byte-for-byte to dist/gas using their original Stage 8 basenames.",
+    "The PWA bundle is expanded from src/app-shell/index.html using the same include names and source contents.",
+    "Historical layout snapshots are retained in dist/gas for parity with the Stage 8 flat baseline; they are not treated as active includes unless referenced.",
+    "This package contains frontend HTML assets only; Code.gs/backend source was not present in the Stage 8 migration input."
+  ]
+}

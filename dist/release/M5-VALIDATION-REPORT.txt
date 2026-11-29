@@ -1,8 +1,8 @@
 APOTEK SMART POS — M5 VALIDATION REPORT
 Quality score: 100.0/100 (PASS-only score; blocked/skipped shown separately)
 Regression suite: PASS
-Release readiness: NOT READY
-Passed: 9 | Failed: 0 | Blocked: 0 | Skipped: 4
+Release readiness: READY
+Passed: 13 | Failed: 0 | Blocked: 0 | Skipped: 0
 
 CHECK DETAILS:
 [PASS] M3 source assembler — M3 build completed
@@ -13,10 +13,10 @@ CHECK DETAILS:
 [PASS] HTML include dependency graph — 27 include edges; no missing target or cycle
 [PASS] PWA bundle build consistency — 1118131 bytes; deploy copy checked during M4 test
 [PASS] Runtime bootstrap contract — Required startup symbols and lifecycle events are present
-[SKIP] Inline JavaScript syntax — Node.js tidak tersedia; pasang Node.js untuk validasi sintaks JavaScript
-[SKIP] Stage 7 loader smoke — Node.js unavailable
-[SKIP] Stage 8 performance monitor smoke — Node.js unavailable
-[PASS] API Bridge + PWA config compatibility — Expected bridge API and PWA config symbols present; syntax SKIP
+[PASS] Inline JavaScript syntax — 25 inline script blocks passed node --check
+[PASS] stage7-loader-smoke.cjs — PASS: dependency order master_data -> procurement; concurrent XLSX requests deduplicated; asset status READY
+[PASS] stage8-performance-monitor-smoke.cjs — PASS: performance monitor API, constrained-device profile, navigation/module/asset metrics, idle scheduling, and adaptive sampling
+[PASS] API Bridge + PWA config compatibility — Expected bridge API and PWA config symbols present; JavaScript syntax checked
 [PASS] M4 dual deployment packaging — M3 build completed
   Source mappings : 33
   GAS HTML output : dist/gas/ (33 files)
@@ -41,7 +41,7 @@ GAS release readiness: READY
 PWA release readiness: READY
 Overall release readiness: READY
 M4 SMOKE TEST: PASS (readiness follows actual files; no forced READY/NOT READY)
-[SKIP] GAS backend JavaScript syntax — Node.js unavailable
+[PASS] GAS backend JavaScript syntax — 1 .gs files parsed by Node.js (syntax only)
 [PASS] GAS manifest deployment configuration — Me / Anyone; V8; Asia/Jakarta
 
 LIMITATIONS: No live deployment/publication, real backend request, physical camera, or end-to-end transaction test.

@@ -1,19 +1,19 @@
 {
   "stage": "M5 — Automated Regression Validation & Release Readiness",
-  "generated_at_utc": "2026-11-29T08:57:56Z",
+  "generated_at_utc": "2026-11-29T16:33:50Z",
   "toolchain": {
     "python": "3.15.2",
-    "node_available": false,
-    "node_path": null
+    "node_available": true,
+    "node_path": "C:\\Program Files\\nodejs\\node.EXE"
   },
   "summary": {
-    "passed": 9,
+    "passed": 13,
     "failed": 0,
     "blocked": 0,
-    "skipped": 4,
+    "skipped": 0,
     "quality_score": 100.0,
     "regression_suite_passed": true,
-    "release_ready": false
+    "release_ready": true
   },
   "deployment_status": {
     "builder": "tools/package-deployments.py",
@@ -51,13 +51,13 @@
     "archives": {
       "gas": {
         "path": "artifacts/apotek-smart-pos-gas-deployment.zip",
-        "sha256": "8ca553883363cdbe8b60493cff7d67f5651633e3079d714c715e2bdd7d025ea7",
-        "bytes": 498577
+        "sha256": "68cc733dce8343f72d8870777f5cdd5b7db60f118f534d87ebcc16c71f72a155",
+        "bytes": 500315
       },
       "pwa": {
         "path": "artifacts/apotek-smart-pos-pwa-deployment.zip",
-        "sha256": "e9339db87e6d527cdbf212c43b0167e7e9916db33c183bbf244a6563aee5f90e",
-        "bytes": 276392
+        "sha256": "45b9df17445006bfe201783256bcf1c5c45e321ed16675cdf2cc7b48229d6787",
+        "bytes": 276432
       }
     },
     "overall_release_ready": true,
@@ -96,26 +96,26 @@
     },
     {
       "name": "Inline JavaScript syntax",
-      "status": "SKIP",
-      "detail": "Node.js tidak tersedia; pasang Node.js untuk validasi sintaks JavaScript",
+      "status": "PASS",
+      "detail": "25 inline script blocks passed node --check",
       "critical": true
     },
     {
-      "name": "Stage 7 loader smoke",
-      "status": "SKIP",
-      "detail": "Node.js unavailable",
+      "name": "stage7-loader-smoke.cjs",
+      "status": "PASS",
+      "detail": "PASS: dependency order master_data -> procurement; concurrent XLSX requests deduplicated; asset status READY",
       "critical": true
     },
     {
-      "name": "Stage 8 performance monitor smoke",
-      "status": "SKIP",
-      "detail": "Node.js unavailable",
+      "name": "stage8-performance-monitor-smoke.cjs",
+      "status": "PASS",
+      "detail": "PASS: performance monitor API, constrained-device profile, navigation/module/asset metrics, idle scheduling, and adaptive sampling",
       "critical": true
     },
     {
       "name": "API Bridge + PWA config compatibility",
       "status": "PASS",
-      "detail": "Expected bridge API and PWA config symbols present; syntax SKIP",
+      "detail": "Expected bridge API and PWA config symbols present; JavaScript syntax checked",
       "critical": true
     },
     {
@@ -132,8 +132,8 @@
     },
     {
       "name": "GAS backend JavaScript syntax",
-      "status": "SKIP",
-      "detail": "Node.js unavailable",
+      "status": "PASS",
+      "detail": "1 .gs files parsed by Node.js (syntax only)",
       "critical": true
     },
     {

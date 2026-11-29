@@ -1,0 +1,242 @@
+{
+  "package": "APOTEK SMART POS GitHub Repository Migration Package",
+  "migration_stages": [
+    "M1",
+    "M2"
+  ],
+  "baseline": "Stage 8",
+  "code_changes": false,
+  "files": [
+    {
+      "original_stage8_file": "index.html",
+      "github_source_path": "src/app-shell/index.html",
+      "size_bytes": 1220,
+      "sha256": "5c75811ae3df28ca1b620295084c4fe370e69804c3f4a1375c4c93f69e29e4f3",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "layout.html",
+      "github_source_path": "src/app-shell/layout/layout.html",
+      "size_bytes": 24073,
+      "sha256": "2a798c2e4c3b3ec6d0c0f6376ef5c786e559381f68efc1853fea4b14a19ec752",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "layout_before_global.html",
+      "github_source_path": "src/app-shell/layout-snapshots/layout_before_global.html",
+      "size_bytes": 24052,
+      "sha256": "17ff4879f920207f09369812b1c99312f6bebb57e0c3146b78280c8189e61b30",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "layout_before_integrity_engine.html",
+      "github_source_path": "src/app-shell/layout-snapshots/layout_before_integrity_engine.html",
+      "size_bytes": 2,
+      "sha256": "75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "layout_before_password_reset.html",
+      "github_source_path": "src/app-shell/layout-snapshots/layout_before_password_reset.html",
+      "size_bytes": 2,
+      "sha256": "75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "layout_before_system_health.html",
+      "github_source_path": "src/app-shell/layout-snapshots/layout_before_system_health.html",
+      "size_bytes": 3,
+      "sha256": "6a3cf5192354f71615ac51034b3e97c20eda99643fcaf5bbe6d41ad59bd12167",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "layout_tail.html",
+      "github_source_path": "src/app-shell/layout-snapshots/layout_tail.html",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "css_global.html",
+      "github_source_path": "src/styles/css_global.html",
+      "size_bytes": 299704,
+      "sha256": "7c8acfec7fefa20cbe141ce7f8eee78485edc0a54d7727db2db33ac05a54fa53",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_bootstrap.html",
+      "github_source_path": "src/runtime/bootstrap/js_bootstrap.html",
+      "size_bytes": 961,
+      "sha256": "1fc2ae0b5228b20d15a58c4cbc6d4289b92141b4abaec25a63720a5b4135adf0",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_runtime_bootstrap.html",
+      "github_source_path": "src/runtime/bootstrap/js_runtime_bootstrap.html",
+      "size_bytes": 11246,
+      "sha256": "b2feaf7e57fcbb0a789bbdf6c790c4906eb0bfe284a83d645b19408dbba0540a",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_lifecycle_manager.html",
+      "github_source_path": "src/runtime/lifecycle/js_lifecycle_manager.html",
+      "size_bytes": 4983,
+      "sha256": "e788d9f0dc64636adb3b0a01d619aee61519fbe0f0e36594cf3380124c95ce73",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_feature_loader.html",
+      "github_source_path": "src/runtime/module-loader/js_feature_loader.html",
+      "size_bytes": 5873,
+      "sha256": "633a71692b653b08948aa8fc15e356ea8eb312c585d5e3bace863eaeb8f4a344",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_performance_monitor.html",
+      "github_source_path": "src/runtime/monitoring/js_performance_monitor.html",
+      "size_bytes": 7303,
+      "sha256": "5c51130b132cc71ff135ddcf456f97d53b64b28f4137c2a0fe449ca53c4fe4b7",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_head.html",
+      "github_source_path": "src/runtime/head/js_head.html",
+      "size_bytes": 229,
+      "sha256": "8527c1948473d09ee1fa9f73da3a6154994216df7d6324e1fbd5499a1303cd6a",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_global_core.html",
+      "github_source_path": "src/runtime/legacy-core/js_global_core.html",
+      "size_bytes": 488272,
+      "sha256": "d7c9cffe1610f099d8085ca725cfb6a965079e41be9ec7e5dae993a701d73c6a",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_shared_formatting.html",
+      "github_source_path": "src/shared/formatting/js_shared_formatting.html",
+      "size_bytes": 2837,
+      "sha256": "4ec37f9ecbec88e82c393a3322f8f6b3988b47cfb77a7bae6608d9d8afc3d247",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_shared_dialogs.html",
+      "github_source_path": "src/shared/dialogs/js_shared_dialogs.html",
+      "size_bytes": 5589,
+      "sha256": "432fafa028ee543470f8b6f5e1a3a1b8c765c6d983d481c4005a1d9f34cd7c01",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_shared_dom.html",
+      "github_source_path": "src/shared/dom/js_shared_dom.html",
+      "size_bytes": 662,
+      "sha256": "320f76ab0470a05fec293778aa7543b9a77d9f9a0758f3432512c3d95f6d860e",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_shared_tables.html",
+      "github_source_path": "src/shared/tables/js_shared_tables.html",
+      "size_bytes": 9743,
+      "sha256": "5ab10bd8c2dead010896a02a345ee901700ab5bb1afdbd726f6f0088825ffc58",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_dashboard.html",
+      "github_source_path": "src/features/dashboard/js_dashboard.html",
+      "size_bytes": 10764,
+      "sha256": "8af9f5aa5bb3d88d6d8717955c8a96fcc8888b3618f96f323efc838284d2aa18",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_master_data.html",
+      "github_source_path": "src/features/master-data/js_master_data.html",
+      "size_bytes": 13856,
+      "sha256": "6d39d56eb381a7d38b267dcf7e33fe3a473467fb55e336afc3f869c69c44a66a",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_procurement.html",
+      "github_source_path": "src/features/procurement/js_procurement.html",
+      "size_bytes": 11839,
+      "sha256": "9bc03145c17fd3c6ef1e3193e57862486ca9a1556a048ae68903e0254d6a3286",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_kasir_sales.html",
+      "github_source_path": "src/features/cashier-sales/js_kasir_sales.html",
+      "size_bytes": 20606,
+      "sha256": "f3618a9b310106f31d3ec188221027157167f998da7a80c0438c1379d534c48a",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_inventory_stock.html",
+      "github_source_path": "src/features/inventory-stock/js_inventory_stock.html",
+      "size_bytes": 9339,
+      "sha256": "13567528b8d10a8bf3056efc901442b9403e633a31009c5cfc2a7d816e328481",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_scanner_printer.html",
+      "github_source_path": "src/features/scanner-printer/js_scanner_printer.html",
+      "size_bytes": 10720,
+      "sha256": "0ab90b3f713213d89b2027bf1e684da603174f98bc1bae7b2f7e647d511c39eb",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_users_access.html",
+      "github_source_path": "src/features/users-access/js_users_access.html",
+      "size_bytes": 7949,
+      "sha256": "aa95c333aab0824f36a331b12b447bc4d5b7c0a5c0f5abf4b118327f6596b8f2",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_tenant_license.html",
+      "github_source_path": "src/features/tenant-license/js_tenant_license.html",
+      "size_bytes": 8921,
+      "sha256": "4beffde645850fb9d7a3d01be6fff443a16d941d36401815fe922e773b85cf36",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_reports_audit.html",
+      "github_source_path": "src/features/reports-audit/js_reports_audit.html",
+      "size_bytes": 9700,
+      "sha256": "6fe197ee7afda9711c73001ef4d704a9a96b219f4a7ae239ce1f8c5f467bb3ad",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_profile_settings.html",
+      "github_source_path": "src/features/profile-settings/js_profile_settings.html",
+      "size_bytes": 15601,
+      "sha256": "50f11a594afcaa9f8fcd02ceb35473ee4176d859308f6b584bbb3792c32f5ca8",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_password_reset.html",
+      "github_source_path": "src/features/account-access/password-reset/js_password_reset.html",
+      "size_bytes": 288,
+      "sha256": "9910b016ace3745e52afd7d1d4cf9781e1bd36ef2136b956b9e79bc62656111c",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_system_health.html",
+      "github_source_path": "src/features/system-health/js_system_health.html",
+      "size_bytes": 36253,
+      "sha256": "1b75f20eff9056850e28757afff5feb824881f8c34206135e0750ba2b4e5b91c",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_system_health_menu.html",
+      "github_source_path": "src/features/system-health/js_system_health_menu.html",
+      "size_bytes": 100109,
+      "sha256": "3369ce06e75f516c1f76f6faf74f83abb2a865ef02ecc073713a998a5eb6e0b4",
+      "byte_identical": true
+    },
+    {
+      "original_stage8_file": "js_integrity_engine.html",
+      "github_source_path": "src/features/data-integrity/js_integrity_engine.html",
+      "size_bytes": 455,
+      "sha256": "592709b3e41787913466bdf09e66d0f55c9e462b1074df9c1fd21e1c0aa3e26e",
+      "byte_identical": true
+    }
+  ]
+}

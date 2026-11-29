@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "project": "APOTEK SMART POS",
+  "build_stage": "M4 — Dual Build Pipeline & Deployment Packaging",
+  "build_command": "python tools/build.py",
+  "package_command": "python tools/package-deployments.py",
+  "inputs": {
+    "gas_frontend": "dist/gas/",
+    "gas_backend_assets": "deploy-assets/gas/",
+    "pwa_bundle": "dist/pwa/index.bundle.html",
+    "pwa_runtime_assets": "deploy-assets/pwa/"
+  },
+  "outputs": {
+    "gas_package_dir": "dist/deploy/gas/",
+    "gas_archive": "artifacts/apotek-smart-pos-gas-deployment.zip",
+    "pwa_package_dir": "dist/deploy/pwa/",
+    "pwa_archive": "artifacts/apotek-smart-pos-pwa-deployment.zip",
+    "status_report": "dist/deploy/DEPLOYMENT-STATUS.json"
+  },
+  "release_gates": {
+    "gas_required": [
+      "at_least_one_gs_file",
+      "appsscript.json"
+    ],
+    "pwa_required": [
+      "pwa-config.js",
+      "api-bridge.js"
+    ]
+  },
+  "notes": [
+    "The Stage 8 M1-M3 baseline contains frontend HTML only and does not include Code.gs or appsscript.json.",
+    "The PWA bootstrap references pwa-config.js and api-bridge.js; these must be supplied from the active deployment.",
+    "The packager creates previewable packages when dependencies are missing, but marks them NOT READY and strict mode fails.",
+    "No live deployment or publication is performed by this tooling."
+  ]
+}
