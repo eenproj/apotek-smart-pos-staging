@@ -1,0 +1,20 @@
+M3 BUILD & SOURCE ASSEMBLER — VALIDATION REPORT
+===============================================
+Baseline: Stage 8 / M1-M2 migration package
+
+Checks performed:
+- BUILD-MANIFEST mapping entries: 33
+- Source files mapped and present: PASS
+- Output basename uniqueness: PASS
+- Include graph resolution: PASS
+- Recursive include detection: enabled
+- dist/gas HTML output count: 33
+- Flattened output vs src byte identity: PASS
+- Immutable M1/M2 SHA-256 baseline verification: PASS
+- dist/pwa/index.bundle.html vs Stage 8 baseline: byte-identical PASS
+- Stage 7 loader smoke test: PASS
+- Stage 8 performance monitor smoke test: PASS
+
+Scope: static build and smoke validation only. No live GAS deployment, PWA hosting, physical camera, backend API, stock, or end-to-end transaction test was performed.
+
+Important: dist/gas contains frontend HTML only. The Stage 8 migration input did not include Code.gs.

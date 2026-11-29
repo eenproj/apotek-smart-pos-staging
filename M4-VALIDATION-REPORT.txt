@@ -1,0 +1,34 @@
+M4 — DUAL BUILD PIPELINE & DEPLOYMENT PACKAGING
+================================================
+
+Implemented:
+- GAS deployment directory assembled from the 33 original Stage 8 HTML files.
+- Active GAS backend intake directory: deploy-assets/gas/.
+- PWA static package exposes the M3 bundle as index.html.
+- Active PWA runtime asset intake directory: deploy-assets/pwa/.
+- Separate GAS and PWA ZIP archives containing deployment files only.
+- Sidecar package metadata, deployment status, SHA-256, deterministic ZIP creation.
+- Strict release gate returns exit code 2 while any required deployment input is missing.
+
+Validation:
+- M3 immutable Stage 8 baseline verification: PASS.
+- M3 smoke test, including Stage 7 and Stage 8 Node smoke tests: PASS.
+- M4 package smoke test: PASS.
+- GAS archive integrity and SHA-256 verification: PASS.
+- PWA archive integrity and SHA-256 verification: PASS.
+- PWA index.html byte-identical to M3 bundle: PASS.
+- ZIPs contain deployment assets only (no metadata, readme, or internal markers): PASS.
+- Strict release gate correctly blocks incomplete packages (exit 2): PASS.
+
+CURRENT RELEASE STATUS:
+- GAS: NOT READY — requires active .gs backend file(s) and appsscript.json.
+- PWA: NOT READY — requires active pwa-config.js and api-bridge.js.
+- Overall: NOT READY. ZIPs are preview packages and must not be deployed yet.
+- No live deployment or publication was performed.
+
+Reason for release gate:
+- The Stage 8 M1–M3 frontend baseline did not include Code.gs or appsscript.json.
+- The source js_bootstrap.html explicitly loads ./pwa-config.js and ./api-bridge.js.
+- These active files must be supplied in deploy-assets/gas/ and deploy-assets/pwa/ respectively.
+- Rerun python tools/package-deployments.py after supplying them; deploy only when
+  dist/deploy/DEPLOYMENT-STATUS.json reports overall_release_ready=true.

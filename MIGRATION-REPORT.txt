@@ -1,0 +1,17 @@
+MIGRATION REPORT — M1 & M2
+=============================
+Baseline: Stage 8
+Mapped code files: 33
+Byte-identical source copies: 33/33
+Changed source files: 0
+Original Stage 8 static build reproduced: PASS
+Build output byte-identical to Stage 8 bundle: YES
+Build log: Built index.bundle.html (1116776 chars)
+
+Node smoke tests (executed with Stage 8 compatibility directory as working directory):
+- stage7-loader-smoke.cjs: PASS (exit 0)
+  PASS: dependency order master_data -> procurement; concurrent XLSX requests deduplicated; asset status READY
+- stage8-performance-monitor-smoke.cjs: PASS (exit 0)
+  PASS: performance monitor API, constrained-device profile, navigation/module/asset metrics, idle scheduling, and adaptive sampling
+
+Scope note: these checks cover file integrity, Stage 8 compatibility build, and the supplied Stage 7/8 smoke tests. They are not live Google Apps Script deployment, physical browser/camera, API, stock, or end-to-end transaction tests.
