@@ -1,0 +1,72 @@
+<!-- Stage 7: Dependency-Aware Module Graph & On-Demand Asset Optimization -->
+<script>
+(function installApotekFeatureLoader_(global){
+  if(global.ApotekFeatureLoader && global.ApotekFeatureLoader.version>=2)return;
+  const MODULES={
+    core:{eager:true,deps:[]},
+    shared:{eager:true,deps:['core']},
+    dashboard:{payload:'dashboard',deps:['core','shared'],export:'renderDashboard'},
+    master_data:{payload:'master_data',deps:['core','shared'],export:'renderProduk'},
+    users_access:{payload:'users_access',deps:['core','shared'],export:'renderManajemenAkses'},
+    tenant_license:{payload:'tenant_license',deps:['core','shared'],export:'renderTenantManagement'},
+    procurement:{payload:'procurement',deps:['core','shared','master_data'],export:'renderRencana'},
+    reports_audit:{payload:'reports_audit',deps:['core','shared'],export:'renderAuditLog'},
+    profile_settings:{payload:'profile_settings',deps:['core','shared'],export:'renderProfilApotek'}
+  };
+  const PAGE_MODULES={
+    dashboard:['dashboard'],
+    produk:['master_data'],kategori:['master_data'],satuan:['master_data'],rak:['master_data'],supplier:['master_data'],stok:['master_data'],
+    users:['users_access'], licenses:['tenant_license'],tenants:['tenant_license'],
+    rencana:['procurement'],pesanan:['procurement'],pembelian:['procurement'],returBeli:['procurement'],
+    laporan:['reports_audit'],auditLog:['reports_audit'],
+    profilApotek:['profile_settings'],pengaturan:['profile_settings'],backupRestore:['profile_settings']
+  };
+  const ASSETS={xlsx:{url:'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',test:()=>!!(global.XLSX&&global.XLSX.utils&&global.XLSX.read)}};
+  const states=new Map(),waiters=new Map(),assetStates=new Map(),assetWaiters=new Map();
+  function payloadFor(name){return document.querySelector('script[type="text/plain"][data-apotek-feature="'+name+'"]');}
+  function loadAsset(name){
+    const def=ASSETS[name];if(!def)return Promise.reject(new Error('Aset tidak terdaftar: '+name));
+    if(def.test()) {assetStates.set(name,'READY');return Promise.resolve(true);}
+    if(assetStates.get(name)==='LOADING')return assetWaiters.get(name);
+    assetStates.set(name,'LOADING');
+    const startedAt=global.performance&&performance.now?performance.now():Date.now();
+    const promise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src=def.url;script.async=true;script.dataset.apotekAsset=name;
+      script.onload=()=>{const elapsed=(global.performance&&performance.now?performance.now():Date.now())-startedAt;if(def.test()){assetStates.set(name,'READY');global.ApotekPerformanceMonitor?.measureAsset(name,elapsed,'READY');resolve(true);}else{assetStates.set(name,'FAILED');global.ApotekPerformanceMonitor?.measureAsset(name,elapsed,'FAILED_API_MISSING');reject(new Error('Aset '+name+' termuat tetapi API tidak tersedia.'));}};
+      script.onerror=()=>{const elapsed=(global.performance&&performance.now?performance.now():Date.now())-startedAt;assetStates.set(name,'FAILED');global.ApotekPerformanceMonitor?.measureAsset(name,elapsed,'FAILED');reject(new Error('Gagal memuat aset '+name+'. Periksa koneksi internet lalu coba kembali.'));};
+      (document.head||document.body).appendChild(script);
+    });
+    assetWaiters.set(name,promise);promise.catch(()=>{});return promise;
+  }
+  function load(name,stack=[]){
+    const def=MODULES[name];if(!def)return Promise.reject(new Error('Modul tidak terdaftar: '+name));
+    if(stack.includes(name))return Promise.reject(new Error('Siklus dependensi modul: '+stack.concat(name).join(' → ')));
+    if(def.eager)return Promise.resolve(true);
+    if(states.get(name)==='READY')return Promise.resolve(true);
+    if(states.get(name)==='LOADING')return waiters.get(name);
+    states.set(name,'LOADING');
+    const startedAt=global.performance&&performance.now?performance.now():Date.now();
+    const promise=(async()=>{
+      try{
+        for(const dependency of def.deps||[])await load(dependency,stack.concat(name));
+        const payload=payloadFor(def.payload);
+        if(!payload)throw new Error('Payload modul fitur tidak ditemukan: '+def.payload);
+        const script=document.createElement('script');script.type='text/javascript';
+        const nonceSource=document.querySelector('script[nonce]');if(nonceSource&&nonceSource.nonce)script.nonce=nonceSource.nonce;
+        script.dataset.apotekLoadedFeature=name;script.text=payload.textContent||'';
+        (document.body||document.head).appendChild(script);
+        if(def.export&&typeof global[def.export]!=='function'){
+          script.remove();throw new Error('Modul '+name+' tidak aktif. Periksa kebijakan CSP/nonce pada host.');
+        }
+        states.set(name,'READY');payload.dataset.loaded='1';global.ApotekPerformanceMonitor?.measureModule(name,(global.performance&&performance.now?performance.now():Date.now())-startedAt,'READY');return true;
+      }catch(error){states.set(name,'FAILED');global.ApotekPerformanceMonitor?.measureModule(name,(global.performance&&performance.now?performance.now():Date.now())-startedAt,'FAILED');throw error;}
+    })();
+    waiters.set(name,promise);promise.catch(()=>{});return promise;
+  }
+  async function loadForPage(page){const names=PAGE_MODULES[page]||[];for(const name of names)await load(name);return {page,modules:names.slice(),status:'READY'};}
+  function status(){const modules={},assets={};for(const [k,v] of states)modules[k]=v;for(const [k,v] of assetStates)assets[k]=v;return {modules,assets};}
+  function graph(){const out={};for(const [name,def] of Object.entries(MODULES))out[name]={eager:!!def.eager,deps:(def.deps||[]).slice(),payload:def.payload||null};return out;}
+  global.ApotekFeatureLoader={version:2,load,loadForPage,loadAsset,status,graph,manifest:PAGE_MODULES};
+  global.ensureApotekAsset_=loadAsset;
+})(window);
+</script>

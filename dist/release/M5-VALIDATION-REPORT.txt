@@ -1,0 +1,47 @@
+APOTEK SMART POS — M5 VALIDATION REPORT
+Quality score: 100.0/100 (PASS-only score; blocked/skipped shown separately)
+Regression suite: PASS
+Release readiness: NOT READY
+Passed: 9 | Failed: 0 | Blocked: 0 | Skipped: 4
+
+CHECK DETAILS:
+[PASS] M3 source assembler — M3 build completed
+  Source mappings : 33
+  GAS HTML output : dist/gas/ (33 files)
+  PWA bundle      : dist/pwa/index.bundle.html (1118131 bytes)
+[PASS] Source manifest + flattened output integrity — 33 mapped files are present, unique, and byte-identical
+[PASS] HTML include dependency graph — 27 include edges; no missing target or cycle
+[PASS] PWA bundle build consistency — 1118131 bytes; deploy copy checked during M4 test
+[PASS] Runtime bootstrap contract — Required startup symbols and lifecycle events are present
+[SKIP] Inline JavaScript syntax — Node.js tidak tersedia; pasang Node.js untuk validasi sintaks JavaScript
+[SKIP] Stage 7 loader smoke — Node.js unavailable
+[SKIP] Stage 8 performance monitor smoke — Node.js unavailable
+[PASS] API Bridge + PWA config compatibility — Expected bridge API and PWA config symbols present; syntax SKIP
+[PASS] M4 dual deployment packaging — M3 build completed
+  Source mappings : 33
+  GAS HTML output : dist/gas/ (33 files)
+  PWA bundle      : dist/pwa/index.bundle.html (1118131 bytes)
+M4 dual packaging completed
+  GAS package : artifacts\apotek-smart-pos-gas-deployment.zip (READY)
+  PWA package : artifacts\apotek-smart-pos-pwa-deployment.zip (READY)
+  Status      : dist\deploy\DEPLOYMENT-STATUS.json
+[PASS] M4 dynamic package smoke — == M4 package pipeline (dynamic gates) ==
+M3 build completed
+  Source mappings : 33
+  GAS HTML output : dist/gas/ (33 files)
+  PWA bundle      : dist/pwa/index.bundle.html (1118131 bytes)
+M4 dual packaging completed
+  GAS package : artifacts\apotek-smart-pos-gas-deployment.zip (READY)
+  PWA package : artifacts\apotek-smart-pos-pwa-deployment.zip (READY)
+  Status      : dist\deploy\DEPLOYMENT-STATUS.json
+PASS: PWA index.html exactly matches M3 bundle
+PASS: GAS archive valid; SHA-256 matches
+PASS: PWA archive valid; SHA-256 matches
+GAS release readiness: READY
+PWA release readiness: READY
+Overall release readiness: READY
+M4 SMOKE TEST: PASS (readiness follows actual files; no forced READY/NOT READY)
+[SKIP] GAS backend JavaScript syntax — Node.js unavailable
+[PASS] GAS manifest deployment configuration — Me / Anyone; V8; Asia/Jakarta
+
+LIMITATIONS: No live deployment/publication, real backend request, physical camera, or end-to-end transaction test.

@@ -1,0 +1,151 @@
+{
+  "stage": "M5 — Automated Regression Validation & Release Readiness",
+  "generated_at_utc": "2026-11-29T08:57:56Z",
+  "toolchain": {
+    "python": "3.15.2",
+    "node_available": false,
+    "node_path": null
+  },
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "blocked": 0,
+    "skipped": 4,
+    "quality_score": 100.0,
+    "regression_suite_passed": true,
+    "release_ready": false
+  },
+  "deployment_status": {
+    "builder": "tools/package-deployments.py",
+    "gas": {
+      "package": "APOTEK SMART POS — Google Apps Script",
+      "package_type": "gas-project",
+      "release_ready": true,
+      "frontend_html_count": 33,
+      "backend_gs_files": [
+        "Code.gs"
+      ],
+      "has_appsscript_json": true,
+      "source_frontend": "dist/gas/",
+      "source_backend": "deploy-assets/gas/",
+      "missing_requirements": [],
+      "warning": null
+    },
+    "pwa": {
+      "package": "APOTEK SMART POS — PWA static hosting",
+      "package_type": "pwa-static",
+      "release_ready": true,
+      "entrypoint": "index.html",
+      "bundle_source": "dist/pwa/index.bundle.html",
+      "runtime_assets": [
+        "api-bridge.js",
+        "pwa-config.js"
+      ],
+      "required_runtime_assets": [
+        "pwa-config.js",
+        "api-bridge.js"
+      ],
+      "missing_requirements": [],
+      "warning": null
+    },
+    "archives": {
+      "gas": {
+        "path": "artifacts/apotek-smart-pos-gas-deployment.zip",
+        "sha256": "8ca553883363cdbe8b60493cff7d67f5651633e3079d714c715e2bdd7d025ea7",
+        "bytes": 498577
+      },
+      "pwa": {
+        "path": "artifacts/apotek-smart-pos-pwa-deployment.zip",
+        "sha256": "e9339db87e6d527cdbf212c43b0167e7e9916db33c183bbf244a6563aee5f90e",
+        "bytes": 276392
+      }
+    },
+    "overall_release_ready": true,
+    "deployment_performed": false
+  },
+  "checks": [
+    {
+      "name": "M3 source assembler",
+      "status": "PASS",
+      "detail": "M3 build completed\n  Source mappings : 33\n  GAS HTML output : dist/gas/ (33 files)\n  PWA bundle      : dist/pwa/index.bundle.html (1118131 bytes)",
+      "critical": true
+    },
+    {
+      "name": "Source manifest + flattened output integrity",
+      "status": "PASS",
+      "detail": "33 mapped files are present, unique, and byte-identical",
+      "critical": true
+    },
+    {
+      "name": "HTML include dependency graph",
+      "status": "PASS",
+      "detail": "27 include edges; no missing target or cycle",
+      "critical": true
+    },
+    {
+      "name": "PWA bundle build consistency",
+      "status": "PASS",
+      "detail": "1118131 bytes; deploy copy checked during M4 test",
+      "critical": true
+    },
+    {
+      "name": "Runtime bootstrap contract",
+      "status": "PASS",
+      "detail": "Required startup symbols and lifecycle events are present",
+      "critical": true
+    },
+    {
+      "name": "Inline JavaScript syntax",
+      "status": "SKIP",
+      "detail": "Node.js tidak tersedia; pasang Node.js untuk validasi sintaks JavaScript",
+      "critical": true
+    },
+    {
+      "name": "Stage 7 loader smoke",
+      "status": "SKIP",
+      "detail": "Node.js unavailable",
+      "critical": true
+    },
+    {
+      "name": "Stage 8 performance monitor smoke",
+      "status": "SKIP",
+      "detail": "Node.js unavailable",
+      "critical": true
+    },
+    {
+      "name": "API Bridge + PWA config compatibility",
+      "status": "PASS",
+      "detail": "Expected bridge API and PWA config symbols present; syntax SKIP",
+      "critical": true
+    },
+    {
+      "name": "M4 dual deployment packaging",
+      "status": "PASS",
+      "detail": "M3 build completed\n  Source mappings : 33\n  GAS HTML output : dist/gas/ (33 files)\n  PWA bundle      : dist/pwa/index.bundle.html (1118131 bytes)\nM4 dual packaging completed\n  GAS package : artifacts\\apotek-smart-pos-gas-deployment.zip (READY)\n  PWA package : artifacts\\apotek-smart-pos-pwa-deployment.zip (READY)\n  Status      : dist\\deploy\\DEPLOYMENT-STATUS.json",
+      "critical": true
+    },
+    {
+      "name": "M4 dynamic package smoke",
+      "status": "PASS",
+      "detail": "== M4 package pipeline (dynamic gates) ==\nM3 build completed\n  Source mappings : 33\n  GAS HTML output : dist/gas/ (33 files)\n  PWA bundle      : dist/pwa/index.bundle.html (1118131 bytes)\nM4 dual packaging completed\n  GAS package : artifacts\\apotek-smart-pos-gas-deployment.zip (READY)\n  PWA package : artifacts\\apotek-smart-pos-pwa-deployment.zip (READY)\n  Status      : dist\\deploy\\DEPLOYMENT-STATUS.json\nPASS: PWA index.html exactly matches M3 bundle\nPASS: GAS archive valid; SHA-256 matches\nPASS: PWA archive valid; SHA-256 matches\nGAS release readiness: READY\nPWA release readiness: READY\nOverall release readiness: READY\nM4 SMOKE TEST: PASS (readiness follows actual files; no forced READY/NOT READY)",
+      "critical": true
+    },
+    {
+      "name": "GAS backend JavaScript syntax",
+      "status": "SKIP",
+      "detail": "Node.js unavailable",
+      "critical": true
+    },
+    {
+      "name": "GAS manifest deployment configuration",
+      "status": "PASS",
+      "detail": "Me / Anyone; V8; Asia/Jakarta",
+      "critical": true
+    }
+  ],
+  "notes": [
+    "PASS means only the stated automated check passed.",
+    "BLOCKED/SKIP are not treated as PASS.",
+    "No GAS deployment, GitHub Pages publication, live API request, physical camera test, or transaction end-to-end test is performed."
+  ]
+}

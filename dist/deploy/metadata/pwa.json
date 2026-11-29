@@ -1,0 +1,17 @@
+{
+  "package": "APOTEK SMART POS — PWA static hosting",
+  "package_type": "pwa-static",
+  "release_ready": true,
+  "entrypoint": "index.html",
+  "bundle_source": "dist/pwa/index.bundle.html",
+  "runtime_assets": [
+    "api-bridge.js",
+    "pwa-config.js"
+  ],
+  "required_runtime_assets": [
+    "pwa-config.js",
+    "api-bridge.js"
+  ],
+  "missing_requirements": [],
+  "warning": null
+}

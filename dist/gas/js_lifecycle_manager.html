@@ -1,0 +1,126 @@
+<!-- APOTEK Event Listener & Resource Lifecycle Manager -->
+<script>
+(function installApotekLifecycle_(global){
+  if(global.ApotekLifecycle && global.ApotekLifecycle.version >= 1) return;
+
+  const resources = new Map();
+  const scopeIndex = new Map();
+  let nextId = 1;
+  let disposed = false;
+
+  function addRecord(record){
+    const id = record.id || ('apotek-resource-' + nextId++);
+    record.id = id;
+    resources.set(id, record);
+    if(record.key) {
+      const old = Array.from(resources.values()).find(x => x.id !== id && x.key === record.key);
+      if(old) disposeRecord(old);
+    }
+    if(record.scope) {
+      if(!scopeIndex.has(record.scope)) scopeIndex.set(record.scope, new Set());
+      scopeIndex.get(record.scope).add(id);
+    }
+    return id;
+  }
+
+  function removeFromScope(record){
+    const set = scopeIndex.get(record.scope);
+    if(set){ set.delete(record.id); if(!set.size) scopeIndex.delete(record.scope); }
+  }
+
+  function disposeRecord(record){
+    if(!record || !resources.has(record.id)) return false;
+    try { record.dispose(); } catch(error) { console.warn('[APOTEK_LIFECYCLE] Cleanup gagal:', error); }
+    resources.delete(record.id);
+    removeFromScope(record);
+    return true;
+  }
+
+  function listen(target, type, handler, options, config){
+    if(!target || typeof target.addEventListener !== 'function' || typeof handler !== 'function') return function(){};
+    const cfg = typeof config === 'string' ? {scope:config} : (config || {});
+    const scope = cfg.scope || 'app';
+    const key = cfg.key || null;
+    if(key){
+      const existing = Array.from(resources.values()).find(x => x.key === key);
+      if(existing) return function(){ disposeRecord(existing); };
+    }
+    target.addEventListener(type, handler, options);
+    const record = {scope,key,dispose:()=>target.removeEventListener(type,handler,options)};
+    const id = addRecord(record);
+    return function(){ const current=resources.get(id); if(current)disposeRecord(current); };
+  }
+
+  function interval(callback, delay, config){
+    const cfg=config||{}, scope=cfg.scope||'app', key=cfg.key||null;
+    if(key){
+      const existing=Array.from(resources.values()).find(x=>x.key===key);
+      if(existing) return existing.handle;
+    }
+    const handle=global.setInterval(function(){
+      if(disposed || (cfg.pauseWhenHidden && global.document && global.document.visibilityState==='hidden')) return;
+      try { callback(); } catch(error) { console.error('[APOTEK_LIFECYCLE] Interval gagal:',error); }
+    },delay);
+    addRecord({scope,key,handle,kind:'interval',dispose:()=>global.clearInterval(handle)});
+    return handle;
+  }
+
+  function timeout(callback, delay, config){
+    const cfg=config||{}, scope=cfg.scope||'app', key=cfg.key||null;
+    if(key){
+      const existing=Array.from(resources.values()).find(x=>x.key===key);
+      if(existing) return existing.handle;
+    }
+    let id;
+    const handle=global.setTimeout(function(){
+      const record=resources.get(id);
+      if(record)disposeRecord(record);
+      if(!disposed) callback();
+    },delay);
+    id=addRecord({scope,key,handle,kind:'timeout',dispose:()=>global.clearTimeout(handle)});
+    return handle;
+  }
+
+  function observe(observer, scope, key){
+    if(!observer || typeof observer.disconnect!=='function') return observer;
+    addRecord({scope:scope||'app',key:key||null,kind:'observer',dispose:()=>observer.disconnect()});
+    return observer;
+  }
+
+  function track(disposer, scope, key){
+    if(typeof disposer!=='function') return function(){};
+    const id=addRecord({scope:scope||'app',key:key||null,kind:'custom',dispose:disposer});
+    return function(){const record=resources.get(id);if(record)disposeRecord(record);};
+  }
+
+  function disposeScope(scope){
+    const ids=Array.from(scopeIndex.get(scope)||[]);
+    ids.forEach(id=>{const record=resources.get(id);if(record)disposeRecord(record);});
+    return ids.length;
+  }
+
+  function disposeAll(){
+    Array.from(resources.values()).reverse().forEach(disposeRecord);
+    disposed=true;
+  }
+
+  function stats(){
+    const byScope={};
+    for(const record of resources.values()) byScope[record.scope]=(byScope[record.scope]||0)+1;
+    return {version:1,total:resources.size,byScope,disposed};
+  }
+
+  const api={version:1,listen,interval,timeout,observe,track,disposeScope,disposeAll,stats,
+    clearKey(key){const record=Array.from(resources.values()).find(x=>x.key===key);return record?disposeRecord(record):false;}};
+  global.ApotekLifecycle=api;
+
+  // App-wide resources are released when the document is permanently leaving.
+  global.addEventListener('pagehide',function(event){
+    if(event.persisted) return; // Preserve resources for BFCache restoration.
+    disposeScope('page-transient');
+  },{passive:true});
+  global.addEventListener('pageshow',function(){
+    if(disposed) console.info('[APOTEK_LIFECYCLE] Halaman dipulihkan; resource app tetap menggunakan lifecycle yang aktif.');
+  },{passive:true});
+})(window);
+</script>

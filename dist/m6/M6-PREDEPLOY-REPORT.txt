@@ -1,0 +1,17 @@
+APOTEK SMART POS — M6 PRE-DEPLOYMENT REPORT
+Static pre-deploy: NOT READY
+Staging verified: NO
+Production release: BLOCKED
+PASS=4 FAIL=1 BLOCKED=3 SKIP=0
+
+CHECKS:
+[FAIL] M5 regression gate — M5 not clear: summary={'passed': 9, 'failed': 0, 'blocked': 0, 'skipped': 4, 'quality_score': 100.0, 'regression_suite_passed': True, 'release_ready': False}
+[PASS] M4 deployment archives — GAS/PWA ZIP files exist; SHA-256 and CRC checks passed
+[PASS] GAS source and manifest — 1 .gs files; doGet/setupDatabase present; V8/Asia-Jakarta/Me-Anyone
+[PASS] PWA entry and runtime assets — bundle=1118131 bytes; bridge/config present; configured GAS URL is HTTPS
+[PASS] Public PWA config secret scan — No obvious hard-coded credential pattern detected (heuristic scan)
+[BLOCKED] Staging PWA HTTP probe — Not run; use --probe with explicit staging PWA URL
+[BLOCKED] Staging GAS HTTP probe — Not run; use --probe with explicit staging GAS /exec URL
+[BLOCKED] Staging functional test evidence — evidence file not found: dist/staging/STAGING-TEST-EVIDENCE.json
+
+No deployment was performed.

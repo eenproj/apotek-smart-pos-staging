@@ -1,0 +1,829 @@
+<!-- Stage 2 feature module: js_system_health_menu.html; classic global script scope retained. -->
+<script>
+function renderDataArchivingCenter(){
+ if(!USER?.isLicenseOwner||String(USER?.role||'').toUpperCase()!=='ADMIN'){$('view').innerHTML='<div class="card"><div class="error">Data Archiving Engine hanya tersedia untuk Admin Pemilik Skrip.</div></div>';return;}
+ $('view').innerHTML=`<div class="card">
+  <div class="toolbar" style="justify-content:space-between;align-items:center;gap:12px"><div><h2 style="margin:0">🗄️ Data Archiving Engine</h2><div class="muted" style="margin-top:5px">Kelola retensi dan pengarsipan transaksi historis pada tenant yang dipilih.</div></div><span class="badge green">OWNER ONLY</span></div>
+  <div class="section sh-tenant-controls">
+   <div class="sh-tenant-picker"><label for="daTenantSearch">Pilih Toko/Apotek</label><input id="daTenantSearch" type="search" role="combobox" aria-autocomplete="list" aria-controls="daTenantDropdown" aria-expanded="false" placeholder="Cari dan pilih toko/apotek..." autocomplete="off" onfocus="filterDataArchiveTenants_()" oninput="filterDataArchiveTenants_()"><div id="daTenantDropdown" role="listbox" aria-label="Daftar toko dan apotek" style="display:none"></div></div>
+   <div class="sh-tenant-actions"><button class="btn" type="button" onclick="resetDataArchiveTenantSelection_()">↺ Reset</button><button class="btn primary" type="button" id="daLoadBtn" onclick="loadSelectedDataArchiveStatus_()">Tampilkan Status</button></div>
+  </div>
+ </div>
+ <div id="daTenantStatus" class="section"><div class="muted">Memuat daftar toko/apotek...</div></div>
+ <div id="daArchiveWorkspace"></div>`;
+ loadDataArchiveTenants_();
+}
+
+function renderDataArchiveWorkspace_(codes){$('daArchiveWorkspace').innerHTML='';}
+
+function renderDataArchiveOperationResults_(r,title){
+ return `<div class="card" style="margin:0"><b>${esc(title)}</b><div class="table-wrap" style="margin-top:8px"><table class="table"><thead><tr><th>Tenant</th><th>Status</th><th>Baris Diarsipkan</th><th>Retensi</th><th>Keterangan</th></tr></thead><tbody>${(r||[]).map(x=>`<tr><td>${esc(x.tenantName||x.tenantCode||'')}</td><td>${x.ok?'<span class="badge success">Berhasil</span>':'<span class="badge danger">Gagal</span>'}</td><td>${Number(x.archivedRows||0).toLocaleString('id-ID')}</td><td>${Number(x.retentionDays||0)} hari</td><td>${esc(x.error||x.runAt||'')}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+function renderSystemHealthCenter(){
+ if(!USER?.isLicenseOwner||String(USER?.role||'').toUpperCase()!=='ADMIN'){$('view').innerHTML='<div class="card"><div class="error">System Health & Integrity Center hanya tersedia untuk Admin Pemilik Skrip.</div></div>';return;}
+ $('view').innerHTML=`<div class="card">
+  <div class="toolbar" style="justify-content:space-between;align-items:center;gap:12px"><div><h2 style="margin:0">System Health &amp; Integrity Center</h2><div class="muted" style="margin-top:5px">Pemeriksaan read-only terpusat untuk seluruh tenant aktif.</div></div><span class="badge green">OWNER ONLY</span></div>
+  <div class="sh-tenant-controls">
+   <div class="sh-tenant-picker">
+    <input id="shTenantSearch" type="search" role="combobox" aria-label="Cari dan pilih toko/apotek" aria-autocomplete="list" aria-controls="shTenantDropdown" aria-expanded="false" placeholder="Cari dan pilih toko/apotek..." autocomplete="off" onfocus="filterSystemHealthTenants_()" oninput="filterSystemHealthTenants_()">
+    <div id="shTenantDropdown" role="listbox" aria-label="Daftar toko dan apotek" style="display:none"></div>
+   </div>
+   <div class="sh-tenant-actions">
+    <button class="btn" id="shResetBtn" type="button" onclick="resetSystemHealthTenantSelection_()">↺ Reset</button>
+    <button class="btn primary" id="shRunBtn" type="button" onclick="runSystemHealthUI_()">▶ Periksa</button>
+   </div>
+  </div>
+ </div>
+ <div id="shResultSummary" class="sh-kpi-row"><div class="sh-kpi-card"><div class="muted">Tenant diperiksa</div><div class="metric">—</div></div><div class="sh-kpi-card"><div class="muted">PASS</div><div class="metric">—</div></div><div class="sh-kpi-card"><div class="muted">WARNING</div><div class="metric">—</div></div><div class="sh-kpi-card"><div class="muted">FAIL</div><div class="metric">—</div></div></div>
+ <div class="sh-overview-row"><div class="card"><h3>Distribusi Status Tenant</h3><div id="shChart" class="muted">Belum ada hasil pemeriksaan.</div></div><div class="card"><h3>Waktu &amp; Status Eksekusi</h3><div id="shRunMeta" class="muted">Belum ada eksekusi pada sesi ini.</div></div></div>
+ <div class="card section"><h3>Ringkasan Tenant</h3><div id="shTenantTable" class="muted">Belum ada hasil pemeriksaan.</div></div>
+ <div class="card section"><h3>Rincian Pemeriksaan per Tenant</h3><div id="shDetails" class="muted" style="margin-top:12px">Pilih tenant lalu klik Periksa.</div></div>
+ <div class="card section"><div class="toolbar" style="justify-content:space-between"><h3 style="margin:0">Riwayat Eksekusi (100 terakhir)</h3><button class="btn" type="button" onclick="loadSystemHealthHistory_()">↻ Muat Riwayat</button></div><div id="shHistoryPager" class="sh-history-pager"><div class="sh-history-page-size"><label for="shHistoryPageSize">Tampilkan</label><select id="shHistoryPageSize" onchange="changeSystemHealthHistoryPageSize_(this.value)"><option value="10" selected>10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></div><span id="shHistoryRange" class="sh-history-range">0–0 dari 0</span><div class="sh-history-nav"><button class="btn" id="shHistoryPrev" type="button" onclick="changeSystemHealthHistoryPage_(-1)" disabled>‹ Prev</button><span id="shHistoryPageInfo">Hal. 1/1</span><button class="btn" id="shHistoryNext" type="button" onclick="changeSystemHealthHistoryPage_(1)" disabled>Next ›</button></div></div><div id="shHistory" class="muted" style="margin-top:12px">Memuat riwayat...</div></div>`;
+ loadSystemHealthTenants_();loadSystemHealthHistory_();
+}
+
+function renderSystemHealthDetails_(){
+ const host=$('shDetails'),r=SYSTEM_HEALTH_LAST_RESULT;if(!host||!r)return;
+ const tenant=(r.results||[])[SH_OPEN_TENANT_INDEX];
+ if(!tenant){host.innerHTML='<div class="muted" style="padding:16px;text-align:center">Klik tombol <b>Detail</b> pada baris tenant untuk menampilkan tabel rincian pemeriksaannya.</div>';return;}
+ const checks=tenant.checks||[];
+ host.innerHTML=`<div class="toolbar" style="justify-content:space-between;gap:10px;margin-bottom:10px"><div><b>${esc(tenant.tenantName||tenant.tenantCode||'Tenant')}</b> <span class="muted">(${esc(tenant.tenantCode||'—')})</span><div class="muted" style="margin-top:4px">Rincian pemeriksaan untuk tenant ini saja · ${checks.length.toLocaleString('id-ID')} pemeriksaan</div></div><button class="btn" type="button" onclick="shToggleTenantDetails_(${SH_OPEN_TENANT_INDEX})">Tutup</button></div>
+ <div class="table-wrap"><table class="table"><thead><tr><th>Nama Pemeriksaan</th><th>Status</th><th>Ringkasan Hasil</th><th>Waktu Pemeriksaan</th><th>Aksi</th></tr></thead><tbody>
+ ${checks.map((x,i)=>`<tr><td>${esc(x.name||'—')}</td><td>${shStatusBadge_(x.status)}</td><td style="white-space:normal;min-width:220px">${esc(x.summary||'—')}</td><td>${esc(x.checkedAt||'—')}</td><td><button class="btn btn-sm" type="button" aria-expanded="${SH_OPEN_CHECK_INDEX===i?'true':'false'}" onclick="shToggleCheckDetails_(${SH_OPEN_TENANT_INDEX},${i})">${SH_OPEN_CHECK_INDEX===i?'Tutup':'Detail'}</button></td></tr>${SH_OPEN_CHECK_INDEX===i?`<tr class="sh-check-detail-row"><td colspan="5"><div style="padding:10px;background:var(--surface-2,var(--bg));border:1px solid var(--line);border-radius:8px"><b>Detail: ${esc(x.name||'Pemeriksaan')}</b><div style="margin-top:10px">${shDetailTable_(x.details||{})}</div></div></td></tr>`:''}`).join('')}
+ ${checks.length?'':'<tr><td colspan="5" class="muted" style="text-align:center;padding:20px">Tidak ada rincian pemeriksaan.</td></tr>'}
+ </tbody></table></div>`;
+}
+
+function renderSystemHealthResult_(r){
+ SH_OPEN_TENANT_INDEX=-1;SH_OPEN_CHECK_INDEX=-1;
+ const c=r.counts||{};$('shResultSummary').innerHTML=[['Tenant diperiksa',r.tenantCount||0],['PASS',c.PASS||0],['WARNING',c.WARNING||0],['FAIL',c.FAIL||0]].map(x=>`<div class="sh-kpi-card"><div class="muted">${x[0]}</div><div class="metric">${x[1]}</div></div>`).join('');
+ const vals=[['PASS',c.PASS||0,'#16a34a'],['WARNING',c.WARNING||0,'#d97706'],['FAIL',c.FAIL||0,'#dc2626']],max=Math.max(1,...vals.map(x=>x[1]));
+ $('shChart').innerHTML=vals.map(x=>`<div style="display:grid;grid-template-columns:85px 1fr 38px;gap:9px;align-items:center;margin:12px 0"><b>${x[0]}</b><div style="height:14px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:${x[1]/max*100}%;background:${x[2]};border-radius:99px"></div></div><b>${x[1]}</b></div>`).join('');
+ $('shRunMeta').innerHTML=`${shStatusBadge_(r.status)}<p>Mulai: ${esc(r.startedAt||'—')}</p><p>Selesai: ${esc(r.finishedAt||'—')}</p><p>Durasi: ${Number(r.durationMs||0).toLocaleString('id-ID')} ms</p><p>ID Eksekusi: <code>${esc(r.executionId||'')}</code></p>`;
+ $('shTenantTable').innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Nama Toko/Apotek</th><th>Kode Tenant</th><th>Status</th><th>Jumlah Pemeriksaan</th><th>Jumlah Temuan</th><th>Aksi</th></tr></thead><tbody>${(r.results||[]).map((t,i)=>`<tr><td>${esc(t.tenantName||'')}</td><td>${esc(t.tenantCode||'')}</td><td>${shStatusBadge_(t.status)}</td><td>${(t.checks||[]).length}</td><td>${(t.checks||[]).filter(x=>x.status!=='PASS').length}</td><td><button class="btn btn-sm" type="button" data-sh-tenant-detail="${i}" aria-expanded="false" onclick="shToggleTenantDetails_(${i})">Detail</button></td></tr>`).join('')}</tbody></table></div>`;
+ renderSystemHealthDetails_();
+}
+
+function renderSystemHealthHistoryPage_(){
+ const host=$('shHistory');if(!host)return;
+ const total=SH_HISTORY_CACHE.length,pages=Math.max(1,Math.ceil(total/SH_HISTORY_PAGE_SIZE));
+ SH_HISTORY_PAGE=Math.max(0,Math.min(SH_HISTORY_PAGE,pages-1));
+ const start=SH_HISTORY_PAGE*SH_HISTORY_PAGE_SIZE,rows=SH_HISTORY_CACHE.slice(start,start+SH_HISTORY_PAGE_SIZE);
+ host.innerHTML=rows.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Waktu</th><th>ID Eksekusi</th><th>Tenant</th><th>PASS</th><th>WARNING</th><th>FAIL</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.startedAt||'')}</td><td><code>${esc(x.executionId||'')}</code></td><td>${Number(x.tenantCount||0)}</td><td>${Number(x.counts?.PASS||0)}</td><td>${Number(x.counts?.WARNING||0)}</td><td>${Number(x.counts?.FAIL||0)}</td><td>${shStatusBadge_(x.status)}</td></tr>`).join('')}</tbody></table></div>`:'Belum ada riwayat eksekusi.';
+ const info=$('shHistoryPageInfo'),range=$('shHistoryRange'),prev=$('shHistoryPrev'),next=$('shHistoryNext');
+ if(info)info.textContent=`Hal. ${SH_HISTORY_PAGE+1}/${pages}`;
+ if(range)range.textContent=total?`${start+1}–${Math.min(start+SH_HISTORY_PAGE_SIZE,total)} dari ${total}`:'0–0 dari 0';
+ if(prev)prev.disabled=SH_HISTORY_PAGE<=0;
+ if(next)next.disabled=SH_HISTORY_PAGE>=pages-1;
+ const size=$('shHistoryPageSize');if(size&&String(size.value)!==String(SH_HISTORY_PAGE_SIZE))size.value=String(SH_HISTORY_PAGE_SIZE);
+}
+
+function renderDataIntegrityCenter(){
+ if(!USER?.isLicenseOwner||String(USER?.role||'').toUpperCase()!=='ADMIN'){$('view').innerHTML='<div class="card"><div class="error">Integrity Diagnosis & Repair Engine hanya tersedia untuk Admin Pemilik Skrip.</div></div>';return;}
+ $('view').innerHTML=`<style>
+ #integrityEngine{display:flex;flex-direction:column;gap:13px}#integrityEngine .ie-hero{padding:18px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(120deg,var(--surface-soft),var(--surface));display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}#integrityEngine .ie-hero h2{font-size:21px;font-weight:850;margin:0}#integrityEngine .ie-hero p{font-size:12px;color:var(--muted);margin:6px 0 0;max-width:800px}#integrityEngine .ie-hero>.badge{align-self:flex-start;flex:none}#integrityEngine .ie-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}#integrityEngine .ie-tab{border:0;border-radius:8px;padding:10px 13px;background:transparent;color:var(--text);font-weight:750;font-size:12px;cursor:pointer}#integrityEngine .ie-tab.active{background:var(--surface);color:var(--primary);box-shadow:0 1px 4px #0001}#integrityEngine .ie-panel{display:none}#integrityEngine .ie-panel.active{display:block}#integrityEngine .ie-scope{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:12px}#integrityEngine .ie-scope-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}#integrityEngine .ie-scope .di-tenant-picker{max-width:560px;margin-top:9px}#integrityEngine .ie-scope .di-tenant-picker input{width:100%;min-height:40px}#integrityEngine .ie-scope .ie-scope-note{font-size:11px;color:var(--muted);margin-top:6px}#integrityEngine .ie-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}#integrityEngine .ie-tool{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}#integrityEngine .ie-tool h3{font-size:14px;font-weight:800;margin:0 0 6px}#integrityEngine .ie-tool p{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 10px}#integrityEngine .ie-result{margin-top:10px;overflow-wrap:anywhere}#integrityEngine .ie-note{padding:11px 13px;border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:9px;background:var(--surface-soft);font-size:12px;line-height:1.55}#integrityEngine .ie-findings{display:grid;gap:9px;margin-top:12px}#integrityEngine .ie-finding{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}#integrityEngine .ie-finding h4{font-size:13px;font-weight:800;margin:0 0 5px}#integrityEngine .ie-finding p{font-size:12px;line-height:1.5;margin:4px 0;color:var(--muted)}#integrityEngine .ie-actions{display:flex;gap:7px;flex-wrap:wrap}#integrityEngine .ie-actions .btn{font-size:12px;padding:8px 11px;min-height:34px}
+ @media(max-width:760px){#integrityEngine .ie-grid{grid-template-columns:1fr}#integrityEngine .ie-tab{flex:1 1 calc(50% - 6px);padding:9px 7px}#integrityEngine .ie-hero{padding:14px}#integrityEngine .ie-scope{padding:10px}}
+ </style><div id="integrityEngine">
+<style id="integrity-futuristic-pharmacy-theme">
+/* Futuristic Pharmacy theme — scoped to Data Integrity Center */
+#integrityEngine{
+ --ie-navy:#123d63;--ie-blue:#1677ad;--ie-cyan:#20b8c5;--ie-teal:#0f9f91;
+ --ie-ice:#edf8fc;--ie-line:#cfe4ef;--ie-ink:#163b59;--ie-muted:#64839b;
+ color:var(--ie-ink);
+}
+#integrityEngine .ie-hero{
+ background:linear-gradient(118deg,rgba(232,247,253,.98) 0%,rgba(245,251,255,.98) 52%,rgba(229,249,247,.98) 100%)!important;
+ border:1px solid #c9e4ef!important;border-radius:16px!important;
+ box-shadow:0 8px 24px rgba(24,91,126,.08),inset 0 1px rgba(255,255,255,.95);
+ position:relative;overflow:hidden;
+}
+#integrityEngine .ie-hero:after{content:"";position:absolute;right:-42px;top:-70px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(32,184,197,.16),rgba(32,184,197,0) 70%);pointer-events:none}
+#integrityEngine .ie-hero h2{color:#123f63!important;letter-spacing:-.025em}
+#integrityEngine .ie-hero p{color:#5b7e98!important}
+#integrityEngine .ie-hero .muted{color:#43849b!important}
+#integrityEngine .ie-global-scope,
+#integrityEngine .ie-scope-inline,
+#integrityEngine .di-scan-scope{
+ background:linear-gradient(110deg,rgba(241,250,255,.98),rgba(235,250,248,.96))!important;
+ border:1px solid #c9e5ef!important;border-radius:13px!important;
+ box-shadow:0 4px 14px rgba(26,105,139,.055),inset 0 1px rgba(255,255,255,.9);
+}
+#integrityEngine .ie-tabs{
+ display:flex;gap:7px;flex-wrap:nowrap;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;
+ background:linear-gradient(110deg,#eaf6fc,#e9f8f6)!important;
+ border:1px solid #c9e4ef!important;border-radius:14px!important;padding:7px!important;
+ box-shadow:inset 0 1px 3px rgba(28,103,137,.06);
+ scrollbar-width:thin;scrollbar-color:#9acbd9 transparent;
+}
+#integrityEngine .ie-tab{
+ flex:1 0 max-content;min-width:0;border:1px solid transparent!important;border-radius:10px!important;
+ padding:11px 12px!important;background:rgba(255,255,255,.78)!important;
+ color:#315b78!important;font-weight:750!important;font-size:12px!important;
+ box-shadow:0 1px 3px rgba(21,78,111,.06);transition:background .18s,border-color .18s,box-shadow .18s,transform .18s;
+}
+#integrityEngine .ie-tab:hover{background:#fff!important;border-color:#a9d8e5!important;box-shadow:0 4px 12px rgba(23,116,151,.12);transform:translateY(-1px)}
+#integrityEngine .ie-tab.active{
+ background:linear-gradient(110deg,#147da8 0%,#18aeb5 100%)!important;border-color:#168eaa!important;
+ color:#fff!important;box-shadow:0 5px 13px rgba(16,137,163,.22),inset 0 1px rgba(255,255,255,.2)!important;
+}
+#integrityEngine .ie-panel{min-width:0}
+#integrityEngine .ie-tool,
+#integrityEngine .ie-finding,
+#integrityEngine .card.section,
+#integrityEngine .di-workspace-card>.ie-tool{
+ background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(242,250,254,.97))!important;
+ border:1px solid #d0e5ef!important;border-radius:13px!important;
+ box-shadow:0 5px 16px rgba(22,89,124,.065),inset 0 1px rgba(255,255,255,.95);
+}
+#integrityEngine .ie-tool h3,#integrityEngine .ie-finding h4{color:#164768!important}
+#integrityEngine .ie-tool p,#integrityEngine .ie-finding p{color:#64839a!important}
+#integrityEngine .ie-note{
+ background:linear-gradient(110deg,#eaf7fc,#eaf8f6)!important;border:1px solid #c9e5ef!important;
+ border-left:3px solid #20b8c5!important;border-radius:10px!important;color:#426982!important;
+}
+#integrityEngine .ie-result,#integrityEngine .di-detail,#integrityEngine .di-action-detail{
+ color:#244d69;
+}
+#integrityEngine .di-detail,#integrityEngine .di-action-detail{
+ background:linear-gradient(120deg,#f0f8fc,#f0faf8)!important;border-color:#d1e7ef!important;
+}
+#integrityEngine .di-result-scroll{border-color:#cfe4ed!important;border-radius:11px!important;box-shadow:0 3px 10px rgba(20,87,121,.045)}
+#integrityEngine .di-result-table th{background:linear-gradient(110deg,#e8f5fb,#e8f7f5)!important;color:#315f7b!important;border-bottom:1px solid #c9e3ed!important}
+#integrityEngine .di-result-table td{border-bottom-color:#e1edf2!important;color:#365b74}
+#integrityEngine .di-result-table tr:hover td{background:rgba(229,246,251,.55)}
+#integrityEngine .di-tenant-picker input{
+ background:rgba(255,255,255,.98)!important;border:1px solid #c8e1ed!important;border-radius:11px!important;
+ color:#183f5e!important;box-shadow:inset 0 1px 2px rgba(20,83,116,.035);
+}
+#integrityEngine .di-tenant-picker input:focus{border-color:#22a9bb!important;box-shadow:0 0 0 3px rgba(32,184,197,.15)!important}
+#integrityEngine .di-tenant-picker .di-dropdown{background:#fff!important;border:1px solid #c9e2ed!important;border-radius:12px!important;box-shadow:0 14px 34px rgba(14,65,98,.17)!important}
+#integrityEngine .di-tenant-option{color:#1b4563!important}
+#integrityEngine .di-tenant-option:hover,#integrityEngine .di-tenant-option.is-selected{background:#eaf7fb!important}
+#integrityEngine .di-tenant-check{color:#139da9!important}
+#integrityEngine .di-subtabs,#integrityEngine .sr-subtabs,#integrityEngine .br-subtabs,#integrityEngine .pv-subtabs{
+ background:linear-gradient(110deg,#eaf6fc,#e9f8f6)!important;border:1px solid #c9e4ef!important;border-radius:13px!important;
+ box-shadow:inset 0 1px 3px rgba(25,95,129,.055);
+}
+#integrityEngine .di-subtab,#integrityEngine .sr-subtab,#integrityEngine .br-subtab,#integrityEngine .pv-subtab{
+ background:rgba(255,255,255,.88)!important;border:1px solid #d4e8f0!important;color:#315b78!important;border-radius:10px!important;
+ transition:background .18s,border-color .18s,box-shadow .18s;
+}
+#integrityEngine .di-subtab:hover,#integrityEngine .sr-subtab:hover,#integrityEngine .br-subtab:hover,#integrityEngine .pv-subtab:hover{border-color:#9ed3df!important;background:#fff!important}
+#integrityEngine .di-subtab.active,#integrityEngine .sr-subtab.active,#integrityEngine .br-subtab.active,#integrityEngine .pv-subtab.active{
+ background:linear-gradient(110deg,#147da8 0%,#18aeb5 100%)!important;border-color:#168eaa!important;color:#fff!important;
+ box-shadow:0 4px 12px rgba(16,137,163,.2)!important;
+}
+#integrityEngine .di-subtab.active *,#integrityEngine .sr-subtab.active *,#integrityEngine .br-subtab.active *,#integrityEngine .pv-subtab.active *{color:#fff!important}
+#integrityEngine .di-subtab .di-subtab-num,#integrityEngine .sr-subtab .sr-num,#integrityEngine .br-subtab .br-num,#integrityEngine .pv-subtab .pv-num{color:#7191a7!important}
+#integrityEngine .di-subtab.active .di-subtab-num,#integrityEngine .sr-subtab.active .sr-num,#integrityEngine .br-subtab.active .br-num,#integrityEngine .pv-subtab.active .pv-num{color:#d7f7fa!important}
+#integrityEngine button.btn{
+ border-radius:10px!important;border:1px solid #b8dce8!important;
+ background:linear-gradient(110deg,#f8fdff,#eaf7fb)!important;color:#176080!important;
+ box-shadow:0 2px 7px rgba(20,91,126,.09)!important;font-weight:700;
+ transition:transform .16s,box-shadow .16s,filter .16s;
+}
+#integrityEngine button.btn:hover{transform:translateY(-1px);box-shadow:0 5px 13px rgba(18,105,140,.16)!important;filter:saturate(1.08)}
+#integrityEngine button.btn.primary{background:linear-gradient(110deg,#155d91,#16a8b2)!important;border-color:#167f9e!important;color:#fff!important;box-shadow:0 4px 11px rgba(17,126,157,.2)!important}
+#integrityEngine button.btn.danger{background:linear-gradient(110deg,#b84b58,#dc6970)!important;border-color:#c65a65!important;color:#fff!important}
+#integrityEngine .badge.green{background:linear-gradient(110deg,#d9f8ec,#d9f6f4)!important;border:1px solid #aee8d9!important;color:#087c70!important}
+#integrityEngine input[type=file]{border:1px dashed #acd2df!important;border-radius:9px!important;padding:8px;background:#f5fbfd;color:#315b78}
+@media(max-width:760px){
+ #integrityEngine .ie-tabs{gap:5px;padding:5px!important}
+ #integrityEngine .ie-tab{padding:9px 8px!important;font-size:10px!important}
+ #integrityEngine .ie-hero{box-shadow:0 4px 13px rgba(24,91,126,.07)}
+ #integrityEngine .ie-tool{box-shadow:0 3px 11px rgba(22,89,124,.055)}
+}
+@media(prefers-reduced-motion:reduce){#integrityEngine .ie-tab,#integrityEngine button.btn{transition:none!important}}
+</style>
+<style id="integrity-global-scope-layout">
+#integrityEngine .ie-global-scope{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;margin:0;padding:10px 13px;background:rgba(255,255,255,.96)!important;border:1px solid var(--line);border-radius:12px;min-width:0}
+#integrityEngine .ie-global-scope .di-scan-scope-label{flex:0 0 auto;font-size:12px;font-weight:800;white-space:nowrap}
+#integrityEngine .ie-global-scope .di-tenant-picker{flex:1 1 auto;max-width:none;min-width:0;margin:0}
+#integrityEngine .ie-global-scope .ie-actions{display:flex;flex:0 0 auto;gap:7px;align-items:center;flex-wrap:nowrap}
+#integrityEngine .di-scan-note-row{display:flex;align-items:center;gap:12px;margin:0 0 13px}
+#integrityEngine .di-scan-note-row .di-scan-description{flex:1 1 auto;min-width:0;margin:0}
+#integrityEngine .di-scan-note-row #diRunBtn{flex:0 0 auto;white-space:nowrap;min-height:40px}
+#integrityEngine .di-subtab,#integrityEngine .sr-subtab,#integrityEngine .br-subtab,#integrityEngine .pv-subtab{min-height:53px!important}
+#integrityEngine .di-workspace-card>.ie-note{margin-bottom:12px}
+#integrityEngine .sr-subpanel .ie-tool>.ie-note{margin:8px 0}
+@media(max-width:760px){
+ #integrityEngine .ie-global-scope{gap:8px;padding:9px;flex-wrap:nowrap}
+ #integrityEngine .ie-global-scope .di-scan-scope-label{white-space:normal;flex:0 0 auto;max-width:105px}
+ #integrityEngine .ie-global-scope .di-tenant-picker{flex:1 1 auto;min-width:0}
+ #integrityEngine .ie-global-scope .di-tenant-picker input{font-size:11px;padding-left:9px;padding-right:30px}
+ #integrityEngine .ie-global-scope .ie-actions .btn{padding:7px 8px;font-size:10px}
+ #integrityEngine .di-scan-note-row{gap:8px}
+ #integrityEngine .di-scan-note-row #diRunBtn{font-size:10px;padding:7px 8px}
+}
+
+<style id="integrity-scope-inline-reset-style">
+  #integrityEngine .ie-scope-inline{
+    display:flex;align-items:center;gap:12px;flex-wrap:nowrap;
+    margin:0 0 12px;padding:12px 14px;
+    background:rgba(255,255,255,.96)!important;
+    border:1px solid var(--line);border-radius:12px;
+  }
+  #integrityEngine .ie-scope-inline .ie-scope-label{
+    flex:0 0 auto;font-size:12px;font-weight:800;white-space:nowrap;
+  }
+  #integrityEngine .ie-scope-inline .di-tenant-picker{
+    flex:1 1 auto;max-width:none;min-width:180px;margin:0;
+  }
+  #integrityEngine .ie-scope-inline .ie-scope-reset{
+    flex:0 0 auto;min-height:40px;white-space:nowrap;
+  }
+  @media(max-width:650px){
+    #integrityEngine .ie-scope-inline{gap:8px;padding:10px;flex-wrap:wrap}
+    #integrityEngine .ie-scope-inline .ie-scope-label{flex:1 1 auto}
+    #integrityEngine .ie-scope-inline .di-tenant-picker{flex:1 1 100%;min-width:0;order:3}
+    #integrityEngine .ie-scope-inline .ie-scope-reset{margin-left:auto;order:2}
+  }
+</style>
+
+<style id="integrity-scope-clean-style">
+  #integrityEngine .ie-scope{
+    background:rgba(255,255,255,.96)!important;
+  }
+  #integrityEngine .ie-scope-note{
+    display:none!important;
+  }
+</style>
+
+<style id="integrity-tenant-product-picker-style">
+  #integrityEngine .di-tenant-picker{position:relative;max-width:560px;width:100%;min-width:0}
+  #integrityEngine .di-tenant-picker input{width:100%;min-width:0;min-height:44px;box-sizing:border-box;padding:10px 38px 10px 13px;border:1px solid var(--line,#dbe3ee);border-radius:10px;background:var(--surface,#fff);color:var(--text,#172033);font-size:13px}
+  #integrityEngine .di-tenant-picker input:focus{outline:none;border-color:var(--primary,#2563eb);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary,#2563eb) 14%,transparent)}
+  #integrityEngine .di-tenant-picker:after{content:'▼';position:absolute;right:17px;top:50%;transform:translateY(-50%);color:#111827;font-size:9px;line-height:1;pointer-events:none}
+  #integrityEngine .di-tenant-picker .di-dropdown{position:absolute;z-index:90;left:0;right:0;top:calc(100% + 5px);max-height:min(340px,55vh);overflow:auto;margin:0;padding:5px;background:var(--surface,#fff);border:1px solid var(--line,#dbe3ee);border-radius:10px;box-shadow:0 14px 34px rgba(15,23,42,.16)}
+  #integrityEngine .di-tenant-option{appearance:none;display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:7px 10px;margin:0;border:0;border-radius:7px;background:transparent;color:var(--text,#172033);text-align:left;font-size:12px;line-height:1.35;cursor:pointer}
+  #integrityEngine .di-tenant-option:hover,#integrityEngine .di-tenant-option.is-selected{background:var(--surface-soft,#eff6ff)}
+  #integrityEngine .di-tenant-option-name{min-width:0;flex:1;overflow-wrap:anywhere;font-weight:600}
+  #integrityEngine .di-tenant-option small{flex:none;color:var(--muted,#64748b);font-size:10px}
+  #integrityEngine .di-tenant-check{flex:none;color:var(--primary,#2563eb);font-size:15px;font-weight:900}
+  #integrityEngine .ie-scope .ie-scope-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4}
+</style>
+
+<style id="integrity-active-tab-reference-gradient">
+  #integrityEngine .di-subtab.active,
+  #integrityEngine .sr-subtab.active,
+  #integrityEngine .pv-subtab.active{background:linear-gradient(110deg,#147da8 0%,#18aeb5 100%)!important;border-color:#176080!important;color:#fff!important;border-radius:12px!important;box-shadow:0 3px 9px rgba(15,65,100,.20)!important}
+  #integrityEngine .di-subtab.active *,
+  #integrityEngine .sr-subtab.active *,
+  #integrityEngine .pv-subtab.active *{
+    color:#fff!important;
+  }
+  #integrityEngine .di-subtab.active .di-subtab-num,
+  #integrityEngine .sr-subtab.active .sr-num,
+  #integrityEngine .pv-subtab.active .pv-num{
+    color:#dbeafe!important;
+  }
+</style>
+
+<style id="unified-integrity-active-subtab-colors">
+  #integrityEngine .di-subtab.active *,
+  #integrityEngine .sr-subtab.active *,
+  #integrityEngine .pv-subtab.active *{
+    color:inherit!important;
+  }
+  #integrityEngine .di-subtab.active .di-subtab-num,
+  #integrityEngine .sr-subtab.active .sr-num,
+  #integrityEngine .pv-subtab.active .pv-num{
+    color:#dbeafe!important;
+  }
+</style>
+
+<style id="unified-integrity-subtab-theme">
+  /* Samakan latar dan state sub-tab dengan desain Backup & Recovery */
+  #integrityEngine .di-subtabs,
+  #integrityEngine .sr-subtabs,
+  #integrityEngine .pv-subtabs{
+    background:var(--surface-soft,#f1f5f9)!important;
+    border:1px solid var(--border,#dbe2ea)!important;
+    border-radius:12px!important;
+    padding:7px!important;
+  }
+  #integrityEngine .di-subtab,
+  #integrityEngine .sr-subtab,
+  #integrityEngine .pv-subtab{
+    background:var(--surface,#fff)!important;
+    border:1px solid var(--border,#dbe2ea)!important;
+    border-radius:9px!important;
+    color:var(--text,#334155)!important;
+    box-shadow:none!important;
+  }
+  #integrityEngine .di-subtab.active,
+  #integrityEngine .sr-subtab.active,
+  #integrityEngine .pv-subtab.active{background:linear-gradient(110deg,#147da8 0%,#18aeb5 100%)!important;border-color:#176080!important;color:#fff!important;border-radius:12px!important;box-shadow:0 3px 9px rgba(15,65,100,.20)!important}
+  #integrityEngine .di-subtab.active .di-subtab-num,
+  #integrityEngine .sr-subtab.active .sr-num,
+  #integrityEngine .pv-subtab.active .pv-num{
+    color:#dbeafe!important;
+  }
+
+  /* Subpanel mengikuti permukaan putih, border, radius, dan padding Backup & Recovery */
+  #integrityEngine .di-subpanel,
+  #integrityEngine .sr-subpanel,
+  #integrityEngine .pv-subpanel{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+    min-width:0;
+  }
+  #integrityEngine .di-subpanel.active > .ie-tool,
+  #integrityEngine .sr-subpanel.active > .ie-tool,
+  #integrityEngine .pv-subpanel.active > .ie-tool,
+  #integrityEngine .di-subpanel.active .ie-tool,
+  #integrityEngine .sr-subpanel.active .ie-tool,
+  #integrityEngine .pv-subpanel.active .ie-tool{
+    background:var(--surface,#fff)!important;
+    border:1px solid var(--border,#dbe2ea)!important;
+    border-radius:12px!important;
+    padding:14px!important;
+    min-width:0;
+  }
+  #integrityEngine .di-subpanel .ie-tool h3,
+  #integrityEngine .sr-subpanel .ie-tool h3,
+  #integrityEngine .pv-subpanel .ie-tool h3{
+    font-size:13px;
+    margin:0 0 5px;
+  }
+  #integrityEngine .di-subpanel .ie-tool p,
+  #integrityEngine .sr-subpanel .ie-tool p,
+  #integrityEngine .pv-subpanel .ie-tool p{
+    font-size:11px;
+    line-height:1.5;
+    margin:0 0 10px;
+    color:var(--muted,#64748b);
+  }
+  #integrityEngine .di-subpanel .ie-result,
+  #integrityEngine .sr-subpanel .ie-result,
+  #integrityEngine .pv-subpanel .ie-result{
+    margin-top:10px;
+    min-width:0;
+  }
+  @media(max-width:850px){
+    #integrityEngine .di-subtabs,
+    #integrityEngine .sr-subtabs,
+    #integrityEngine .pv-subtabs{
+      overflow-x:auto;
+      overscroll-behavior-x:contain;
+    }
+  }
+  @media(max-width:520px){
+    #integrityEngine .di-subpanel .ie-tool,
+    #integrityEngine .sr-subpanel .ie-tool,
+    #integrityEngine .pv-subpanel .ie-tool{padding:10px!important}
+    #integrityEngine .di-subpanel .ie-result .table-wrap,
+    #integrityEngine .sr-subpanel .ie-result .table-wrap,
+    #integrityEngine .pv-subpanel .ie-result .table-wrap{
+      max-width:100%;
+      overflow-x:auto;
+    }
+  }
+</style>
+
+ <div class="ie-hero"><div><div class="muted" style="font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase">System Health · Owner Console</div><h2>🧬 Integrity Diagnosis &amp; Repair Engine</h2><p>Pusat pemeriksaan, diagnosis, pemulihan, dan pencegahan integritas database seluruh toko/apotek. Pilih tenant secara independen pada setiap tab.</p></div><span class="badge green">OWNER ONLY</span></div>
+ <div class="ie-scope ie-global-scope"><div class="di-tenant-picker"><input id="ieTenantSearch_global" type="search" role="combobox" aria-autocomplete="list" aria-controls="ieTenantDropdown_global" aria-expanded="false" placeholder="Cari dan pilih toko/apotek..." onfocus="filterGlobalIntegrityTenants_()" oninput="filterGlobalIntegrityTenants_()"><div id="ieTenantDropdown_global" class="di-dropdown" role="listbox" style="display:none"></div></div><div class="ie-actions"><button class="btn" onclick="resetGlobalIntegrityTenantSelection_()">↺ Reset</button></div></div>
+
+ <div class="ie-tabs" role="tablist"><button class="ie-tab active" data-ie-tab="scan" onclick="switchIntegrityEngineTab_('scan')">① Integrity Scan</button><button class="ie-tab" data-ie-tab="diagnosis" onclick="switchIntegrityEngineTab_('diagnosis')">② Diagnosis &amp; Repair</button><button class="ie-tab" data-ie-tab="stockReconciliation" onclick="switchIntegrityEngineTab_('stockReconciliation')">③ Rekonsiliasi Stok</button><button class="ie-tab" data-ie-tab="recovery" onclick="switchIntegrityEngineTab_('recovery')">④ Backup &amp; Recovery</button><button class="ie-tab" data-ie-tab="prevention" onclick="switchIntegrityEngineTab_('prevention')">⑤ Prevention &amp; Test</button></div>
+ <section class="ie-panel active" data-ie-panel="scan">
+<style id="integrity-scan-layout-style">
+  #integrityEngine .di-scan-heading{display:none}
+  #integrityEngine .di-scan-description{margin:0 0 13px}
+  #integrityEngine .di-scan-heading h3{margin:0;font-size:16px;font-weight:800}
+  #integrityEngine .di-scan-heading .ie-note{margin-top:8px}
+  #integrityEngine .di-scan-scope{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;margin:0 0 13px;padding:12px 14px;background:rgba(255,255,255,.96)!important;border:1px solid var(--line);border-radius:12px}
+  #integrityEngine .di-scan-scope-label{flex:0 0 auto;font-size:12px;font-weight:800;white-space:nowrap}
+  #integrityEngine .di-scan-scope .di-tenant-picker{flex:1 1 auto;max-width:none;min-width:180px;margin:0}
+  #integrityEngine .di-scan-scope .ie-actions{display:flex;flex:0 0 auto;gap:7px;align-items:center;flex-wrap:nowrap}
+  #integrityEngine .di-scan-scope .ie-actions .btn{min-height:40px;white-space:nowrap}
+  #integrityEngine #diSummary{margin:0 0 13px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  /* Ringkasan Integrity Scan: teks label KPI harus tetap berada di dalam kartu. */
+  #integrityEngine #diSummary>.card{min-width:0;max-width:100%;overflow:hidden}
+  #integrityEngine #diSummary>.card>.muted{display:block;min-width:0;max-width:100%;font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+  @media(max-width:760px){
+    #integrityEngine .di-scan-scope{flex-wrap:wrap;align-items:stretch}
+    #integrityEngine .di-scan-scope-label{flex-basis:100%}
+    #integrityEngine .di-scan-scope .di-tenant-picker{flex:1 1 100%;min-width:0}
+    #integrityEngine .di-scan-scope .ie-actions{width:100%;justify-content:flex-end}
+    #integrityEngine #diSummary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #integrityEngine #diSummary>.card{padding:10px;min-width:0}
+    #integrityEngine #diSummary>.card>.muted{font-size:clamp(10px,1.7vw,11px);line-height:1.25;letter-spacing:-.01em}
+  }
+  @media(max-width:420px){
+    #integrityEngine #diSummary{gap:6px}
+    #integrityEngine #diSummary>.card{padding:8px 7px;border-radius:9px}
+    #integrityEngine #diSummary>.card>.muted{font-size:clamp(9px,2.8vw,10px);line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}
+    #integrityEngine .di-scan-scope .ie-actions{display:grid;grid-template-columns:auto minmax(0,1fr)}
+    #integrityEngine .di-scan-scope .ie-actions .btn{padding:8px 9px;font-size:11px}
+  }
+</style>
+<div class="di-scan-note-row"><div class="ie-note di-scan-description">Pemeriksaan read-only struktur, jurnal, batch, kartu stok, arsip, dan metadata backup/PITR.</div><button class="btn primary" id="diRunBtn" onclick="runDataIntegrityUI_()">▶ Jalankan Integrity Scan</button></div>
+<div id="diSummary" class="cards" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="card"><div class="muted">Tenant</div><div class="metric">—</div></div><div class="card"><div class="muted">PASS</div><div class="metric">—</div></div><div class="card"><div class="muted">WARNING</div><div class="metric">—</div></div><div class="card"><div class="muted">FAIL</div><div class="metric">—</div></div></div><div class="card section"><div class="toolbar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Hasil Scan per Tenant</h3><div id="diRunMeta" class="muted" style="font-size:11px">Belum ada pemeriksaan.</div></div><div id="diTenantTable" class="muted" style="margin-top:10px">Belum ada hasil.</div></div><div class="card section"><h3>Detail Temuan</h3><div id="diDetails" class="muted">Pilih tenant lalu jalankan scan.</div></div></section>
+ <section class="ie-panel" data-ie-panel="diagnosis">
+ <div class="di-workspace-card">
+  
+  
+  <style id="diagnosis-subtabs-style">
+   #integrityEngine .di-subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+   #integrityEngine .di-subtab{min-width:0;min-height:52px;padding:5px 6px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--text);font-size:10px;line-height:1.15;font-weight:750;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;overflow-wrap:anywhere}
+   #integrityEngine .di-subtab .di-subtab-num{font-size:9px;color:var(--muted);font-weight:800}
+   #integrityEngine .di-subtab .di-subtab-name{display:block;max-width:100%;font-size:10px;line-height:1.15}
+   #integrityEngine .di-subtab.active{background:linear-gradient(110deg,#147da8 0%,#18aeb5 100%)!important;border-color:#176080!important;color:#fff!important;border-radius:12px!important;box-shadow:0 3px 9px rgba(15,65,100,.20)!important}
+   #integrityEngine .di-subtab:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+   #integrityEngine .di-subpanel{display:none;min-width:0}
+   #integrityEngine .di-subpanel.active{display:block}
+   #integrityEngine .di-subpanel .ie-tool{margin:0;min-width:0}
+   #integrityEngine .di-result-table{width:100%;border-collapse:collapse;font-size:11px}
+   #integrityEngine .di-result-table th,#integrityEngine .di-result-table td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+   #integrityEngine .di-result-table th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.035em;background:var(--surface-soft);white-space:nowrap}
+   #integrityEngine .di-detail{margin:8px 0;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);min-width:0;color:var(--text)}
+   #integrityEngine .di-detail h4{font-size:12px;font-weight:800;margin:0 0 7px}
+   #integrityEngine .di-detail table{max-width:100%}
+   #integrityEngine .di-result-table .btn{min-height:29px;padding:5px 9px;font-size:10px;white-space:nowrap}
+   #integrityEngine .di-finding-summary{max-width:480px;white-space:normal;overflow-wrap:anywhere}
+   #integrityEngine .di-result-scroll{width:100%;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+   #integrityEngine .di-result-scroll .di-result-table{min-width:620px}
+   #integrityEngine .di-action-detail{margin:8px 0;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);min-width:0}
+   #integrityEngine .di-action-detail h4{font-size:12px;font-weight:800;margin:0 0 8px}
+   @media(max-width:760px){#integrityEngine .di-subtabs{gap:5px;padding:5px}#integrityEngine .di-subtab{font-size:9px;padding:5px 3px;min-height:48px}#integrityEngine .di-subtab .di-subtab-name{font-size:9px}}
+   @media(max-width:520px){#integrityEngine .di-subtabs{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;gap:5px;padding:5px}#integrityEngine .di-subtab{flex:0 0 112px;min-height:48px;padding:5px 4px;font-size:8.5px}#integrityEngine .di-subtab .di-subtab-name{font-size:8.5px;line-height:1.1}#integrityEngine .di-result-scroll .di-result-table{min-width:590px}#integrityEngine .di-detail,#integrityEngine .di-action-detail{padding:9px}}
+   /* Diagnosis & Repair: keep all six tabs on one row at every viewport size. */
+   #integrityEngine .di-subtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;min-width:0;}
+   #integrityEngine .di-subtab{width:100%;min-width:0;white-space:normal;}
+   #integrityEngine .di-subtab .di-subtab-name{overflow-wrap:normal;word-break:normal;}
+   @media(max-width:1024px){
+     #integrityEngine .di-subtabs{display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#28a9b7 rgba(20,125,168,.10);gap:7px;padding:6px;}
+     #integrityEngine .di-subtabs::-webkit-scrollbar{height:5px}
+     #integrityEngine .di-subtabs::-webkit-scrollbar-track{background:rgba(20,125,168,.10);border-radius:99px}
+     #integrityEngine .di-subtabs::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#147da8,#18aeb5);border-radius:99px}
+     #integrityEngine .di-subtab{flex:0 0 164px;width:164px;min-width:164px;min-height:50px;padding:6px 9px;}
+   }
+   @media(max-width:520px){
+     #integrityEngine .di-subtabs{gap:6px;padding:5px;}
+     #integrityEngine .di-subtab{flex:0 0 148px;width:148px;min-width:148px;min-height:48px;padding:5px 7px;}
+   }
+  </style>
+
+  <style id="controlled-repair-engine-theme">
+   #integrityEngine .di-subpanel[data-di-subpanel="controlledRepair"]{display:none;min-width:0}
+   #integrityEngine .di-subpanel[data-di-subpanel="controlledRepair"].active{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);gap:12px;align-items:start}
+   #integrityEngine .di-controlled-repair-card,#integrityEngine .di-monitoring-card{margin:0!important;padding:16px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:linear-gradient(145deg,var(--surface),var(--surface-soft))!important;box-shadow:0 8px 22px rgba(16,74,105,.08),inset 0 1px rgba(255,255,255,.55)!important;min-width:0}
+   #integrityEngine .ie-tool-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+   #integrityEngine .ie-tool-heading h3{margin:0;font-size:14px;font-weight:850;letter-spacing:.01em}
+   #integrityEngine .ie-tool-heading p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
+   #integrityEngine .di-controlled-repair-card textarea,#integrityEngine .di-controlled-repair-card input{border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);padding:10px;outline-color:var(--primary);max-width:100%;box-sizing:border-box}
+   #integrityEngine .di-controlled-repair-card textarea:focus,#integrityEngine .di-controlled-repair-card input:focus{border-color:#19a8b4;box-shadow:0 0 0 3px rgba(25,168,180,.12)}
+   #integrityEngine .di-controlled-repair-card label{font-size:11px;font-weight:750;color:var(--text)}
+   #integrityEngine .di-monitoring-card{background:linear-gradient(145deg,rgba(20,125,168,.075),rgba(24,174,181,.055),var(--surface))!important}
+   #integrityEngine .di-monitoring-card .toolbar{display:grid;grid-template-columns:1fr;align-items:stretch}
+   #integrityEngine .di-monitoring-card .toolbar .btn{width:100%;justify-content:center}
+   #integrityEngine .di-subtab[data-di-subtab="controlledRepair"] .di-subtab-name{font-weight:850}
+   #integrityEngine .di-repair-table-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 8px}
+   #integrityEngine .di-repair-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:11px;background:var(--surface);-webkit-overflow-scrolling:touch}
+   #integrityEngine .di-repair-edit-table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0;font-size:11px}
+   #integrityEngine .di-repair-edit-table th,#integrityEngine .di-repair-edit-table td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+   #integrityEngine .di-repair-edit-table th{background:var(--surface-soft);color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+   #integrityEngine .di-repair-edit-table input,#integrityEngine .di-repair-edit-table select{width:100%;min-width:88px;min-height:34px;padding:6px 7px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font:inherit}
+   #integrityEngine .di-repair-edit-table .di-repair-evidence{min-width:220px;min-height:54px;resize:vertical}
+   #integrityEngine .di-repair-number{display:flex;align-items:center;min-width:110px;width:100%}
+   #integrityEngine .di-repair-number input{display:block;width:100%;min-width:88px;min-height:38px;padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums;appearance:auto;-moz-appearance:number-input}
+   #integrityEngine .di-repair-number input::-webkit-inner-spin-button,#integrityEngine .di-repair-number input::-webkit-outer-spin-button{-webkit-appearance:inner-spin-button;opacity:1;margin:0;cursor:pointer}
+   #integrityEngine .di-repair-row-remove{white-space:nowrap;padding:6px 8px;font-size:10px}
+   #integrityEngine .di-repair-json-preview{margin:8px 0 12px;font-size:10px;color:var(--muted)}
+   #integrityEngine .di-repair-json-preview pre{max-height:180px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-soft);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+   #integrityEngine .di-repair-table-empty{text-align:center;padding:16px!important}
+   @media(max-width:650px){#integrityEngine .di-repair-table-head .btn{width:100%}#integrityEngine .di-repair-edit-table{min-width:940px}}
+
+   @media(max-width:850px){#integrityEngine .di-subpanel[data-di-subpanel="controlledRepair"].active{grid-template-columns:minmax(0,1fr)}}
+   @media(max-width:520px){#integrityEngine .di-controlled-repair-card,#integrityEngine .di-monitoring-card{padding:11px!important}#integrityEngine .ie-tool-heading{flex-wrap:wrap}}
+  </style>
+  <div class="di-subtabs" role="tablist" aria-label="Jenis pemeriksaan diagnosis dan repair">
+   <button type="button" class="di-subtab active" role="tab" aria-selected="true" data-di-subtab="scan" onclick="switchDiagnosisSubTab_('scan')"><span class="di-subtab-num">01</span><span class="di-subtab-name">Temuan Integrity<br>Scan</span></button><button type="button" class="di-subtab" role="tab" aria-selected="false" data-di-subtab="rootCause" onclick="switchDiagnosisSubTab_('rootCause')"><span class="di-subtab-num">02</span><span class="di-subtab-name">Root Cause<br>Analysis</span></button>
+   <button type="button" class="di-subtab" role="tab" aria-selected="false" data-di-subtab="repairRecommendation" onclick="switchDiagnosisSubTab_('repairRecommendation')"><span class="di-subtab-num">03</span><span class="di-subtab-name">Repair Recommendation<br>&amp; Mapping</span></button>
+   <button type="button" class="di-subtab" role="tab" aria-selected="false" data-di-subtab="controlledRepair" onclick="switchDiagnosisSubTab_('controlledRepair')"><span class="di-subtab-num">04</span><span class="di-subtab-name">Controlled Repair<br>Engine</span></button>
+   <button type="button" class="di-subtab" role="tab" aria-selected="false" data-di-subtab="transactions" onclick="switchDiagnosisSubTab_('transactions')"><span class="di-subtab-num">05</span><span class="di-subtab-name">Rekonsiliasi<br>Transaksi</span></button>
+   <button type="button" class="di-subtab" role="tab" aria-selected="false" data-di-subtab="batch" onclick="switchDiagnosisSubTab_('batch')"><span class="di-subtab-num">06</span><span class="di-subtab-name">Saldo Batch &amp;<br>Kartu Stok</span></button>
+  </div>
+  <div class="di-subpanel active" data-di-subpanel="scan"><div class="ie-tool"><div class="toolbar" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>Temuan Integrity Scan</h3><span class="muted" style="font-size:10px">WARNING / FAIL</span></div><div id="diRepairPlaybook" class="ie-findings"><div class="muted">Jalankan Integrity Scan terlebih dahulu.</div></div></div><div class="ie-note">Diagnosis bersifat read-only. Tidak ada perubahan saldo, jurnal, atau transaksi otomatis. Perbaikan data harus diverifikasi dari transaksi sumber dan dilakukan melalui prosedur pemulihan yang aman.</div></div>
+  <div class="di-subpanel" data-di-subpanel="rootCause"><div class="ie-tool"><div class="ie-tool-heading"><div><h3>Intelligent Diagnosis &amp; Root Cause Analysis</h3><p>Analisis read-only yang menghubungkan anomali Batch, Kartu Stok, Master Produk, transaksi, jurnal, dan WAL untuk menyusun hipotesis penyebab serta rekomendasi pemeriksaan.</p></div><span class="badge">READ ONLY</span></div><div class="ie-actions"><button type="button" class="btn primary" onclick="runIntegrityEngineTenantActionUI_('diagnosis','rootCause','diRootCauseHost')">Jalankan Root Cause Analysis</button></div><div id="diRootCauseHost" class="ie-result"><div class="muted">Pilih tenant, lalu jalankan analisis untuk melihat hubungan antar-temuan.</div></div></div></div>
+  <div class="di-subpanel" data-di-subpanel="repairRecommendation"><div class="ie-tool"><div class="ie-tool-heading"><div><h3>Repair Recommendation &amp; Mapping Engine</h3><p>Memetakan hasil Root Cause Analysis ke jalur remediasi, target data, bukti wajib, prioritas, dan batasan eksekusi. Rekomendasi bersifat read-only.</p></div><span class="badge">ADVISORY ONLY</span></div><div class="ie-actions"><button type="button" class="btn primary" onclick="runIntegrityEngineTenantActionUI_('diagnosis','repairRecommendations','diRepairRecommendationHost')">Buat Rekomendasi Perbaikan</button></div><div id="diRepairRecommendationHost" class="ie-result"><div class="muted">Jalankan Root Cause Analysis terlebih dahulu atau langsung buat pemetaan rekomendasi untuk tenant terpilih.</div></div></div></div>
+  <div class="di-subpanel" data-di-subpanel="controlledRepair">
+   <div class="ie-tool di-controlled-repair-card">
+    <div class="ie-tool-heading"><div><h3>Controlled Repair Workflow</h3><p>Perbaikan terkontrol dengan validasi nilai awal, bukti transaksi sumber, backup, persetujuan, dan verifikasi setelah eksekusi.</p></div><span class="badge">CONTROLLED</span></div>
+    <div id="diRepairFindingContext" class="ie-note" style="display:none;margin:0 0 12px" aria-live="polite"></div>
+    <p>Perbaikan hanya dapat dilakukan pada kolom <b>BATCH.Qty</b>, <b>KARTU_STOK.QtyMasuk</b>, atau <b>KARTU_STOK.QtyKeluar</b>. Sistem tidak menebak saldo yang benar. Setiap perubahan wajib memiliki nilai sebelum/sesudah dan bukti transaksi sumber.</p>
+    <label for="diRepairReason">Alasan dan dasar koreksi</label>
+    <textarea id="diRepairReason" rows="2" style="width:100%;margin:5px 0 10px" placeholder="Jelaskan hasil penelusuran transaksi sumber dan alasan koreksi (minimal 20 karakter)"></textarea>
+    <div class="di-repair-table-head"><div><label>Daftar perubahan data</label><p class="muted" style="font-size:10px;margin:3px 0 0">Isi satu baris untuk setiap sel yang akan diperbaiki. Nilai kuantitas menggunakan input angka dengan tombol tambah/kurang.</p></div><button type="button" class="btn primary btn-sm" onclick="addIntegrityRepairRowUI_()">＋ Tambah Baris</button></div>
+    <div class="di-repair-table-wrap"><table class="di-repair-edit-table"><thead><tr><th>Sheet</th><th>Nomor Baris</th><th>Kolom</th><th>Nilai Sebelum</th><th>Nilai Sesudah</th><th>Bukti Transaksi Sumber</th><th>Aksi</th></tr></thead><tbody id="diRepairRows"><tr><td colspan="7" class="muted">Belum ada perubahan. Tekan Tambah Baris untuk memulai.</td></tr></tbody></table></div>
+    <textarea id="diRepairJson" rows="2" spellcheck="false" style="display:none" aria-hidden="true"></textarea>
+    <div class="di-repair-json-preview"><details><summary>Pratinjau JSON yang akan dikirim ke Backend</summary><pre id="diRepairJsonPreview">[]</pre></details></div>
+    <div class="toolbar" style="gap:8px;flex-wrap:wrap"><button class="btn secondary" onclick="runIntegrityRepairDryRunUI_()">① Jalankan Automated Planning &amp; Dry-Run</button><button class="btn secondary" onclick="buildIntegrityRepairPlanUI_()">② Buat &amp; Validasi Repair Plan</button><button class="btn danger" onclick="executeIntegrityRepairPlanUI_()">③ Eksekusi Perbaikan</button><button class="btn secondary" onclick="getIntegrityRepairHistoryUI_()">Riwayat Perbaikan</button></div>
+    <label for="diRepairConfirm" style="display:block;margin-top:10px">Konfirmasi eksekusi</label>
+    <input id="diRepairConfirm" style="width:100%" placeholder="Ketik APPLY REPAIR [PLAN_ID] sesuai instruksi sistem">
+    <div id="diRepairDryRunHost" class="ie-result" aria-live="polite"><div class="muted">Dry-Run belum dijalankan. Simulasi ini tidak mengubah data dan tidak membuat Repair Plan.</div></div><div id="diRepairExecutionHost" class="ie-result" aria-live="polite"><div class="muted">Belum ada Repair Plan. Pembuatan plan tidak mengubah data.</div></div><div id="diRepairHistoryHost" class="ie-result"></div>
+   </div>
+   <div class="ie-tool di-monitoring-card">
+    <div class="ie-tool-heading"><div><h3>Continuous Integrity Monitoring</h3><p>Pemeriksaan berkala seluruh tenant aktif. Hasil disimpan pada sheet INTEGRITY_MONITOR_LOG di masing-masing database tenant. Monitoring mencatat anomali dan status; tidak mengubah data operasional.</p></div><span class="badge">READ-ONLY</span></div>
+    <div class="toolbar" style="gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="installIntegrityMonitoringUI_()">Aktifkan Monitoring (6 Jam)</button><button class="btn secondary" onclick="getIntegrityMonitoringStatusUI_()">Periksa Status</button><button class="btn danger" onclick="disableIntegrityMonitoringUI_()">Nonaktifkan</button></div>
+    <div id="integrityMonitoringHost" class="ie-result" aria-live="polite"><div class="muted">Status monitoring belum diperiksa.</div></div>
+   </div>
+  </div>
+  <div class="di-subpanel" data-di-subpanel="transactions"><div class="ie-tool"><h3>Rekonsiliasi Transaksi</h3><p>Memeriksa jurnal PARTIAL/PREPARED, referensi transaksi, dan mutasi kartu stok pada tenant terpilih.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('diagnosis','reconcile','txIntegrityHost')">Jalankan Rekonsiliasi</button><div id="txIntegrityHost" class="ie-result"></div></div></div>
+  <div class="di-subpanel" data-di-subpanel="batch"><div class="ie-tool"><h3>Saldo Batch &amp; Kartu Stok</h3><p>Membandingkan saldo batch dan net mutasi kartu stok tanpa mengubah data.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('diagnosis','batch','integrity4dHost')">Periksa Batch &amp; Kartu Stok</button><div id="integrity4dHost" class="ie-result"></div></div></div>
+ </div>
+
+</section>
+ <section class="ie-panel" data-ie-panel="stockReconciliation">
+  
+  <style id="stock-reconciliation-subtabs-style">
+
+  #integrityEngine .sr-subtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:0 0 12px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);min-width:0}
+  #integrityEngine .sr-subtab{min-width:0;min-height:58px;padding:7px 5px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--text);font-size:10px;line-height:1.22;font-weight:700;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3px;overflow-wrap:anywhere;word-break:normal}
+  #integrityEngine .sr-subtab .sr-num{font-size:9px;color:var(--muted);font-weight:800;line-height:1}
+  #integrityEngine .sr-subtab .sr-label-line{display:block;max-width:100%}
+  #integrityEngine .sr-subtab.active{background:linear-gradient(110deg,#147da8 0%,#18aeb5 100%)!important;border-color:#176080!important;color:#fff!important;border-radius:12px!important;box-shadow:0 3px 9px rgba(15,65,100,.20)!important}
+  #integrityEngine .sr-subtab:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  #integrityEngine .sr-subpanel{display:none;min-width:0}#integrityEngine .sr-subpanel.active{display:block}
+  #integrityEngine .sr-subpanel .ie-tool{margin:0;min-width:0}#integrityEngine .sr-subpanel .ie-tool h3{font-size:13px}
+  #integrityEngine .sr-result-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:11px}
+  #integrityEngine .sr-result-table th,#integrityEngine .sr-result-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere;word-wrap:break-word}
+  #integrityEngine .sr-result-table th{font-size:10px;line-height:1.3;color:var(--muted);text-transform:uppercase;letter-spacing:.035em;background:var(--surface-soft)}
+  #integrityEngine .sr-result-table th:nth-child(1){width:22%}
+  #integrityEngine .sr-result-table th:nth-child(2){width:15%}
+  #integrityEngine .sr-result-table th:nth-child(3){width:12%}
+  #integrityEngine .sr-result-table th:nth-child(4){width:35%}
+  #integrityEngine .sr-result-table th:nth-child(5){width:16%}
+  #integrityEngine .sr-detail{margin-top:9px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);min-width:0;max-width:100%;overflow:hidden}
+  #integrityEngine .sr-detail h4{font-size:12px;font-weight:800;margin:0 0 8px;line-height:1.4}
+  #integrityEngine .sr-data-block{margin-top:10px;min-width:0;max-width:100%;overflow:hidden}
+  #integrityEngine .sr-data-block h5{font-size:11px;font-weight:800;margin:0 0 6px;overflow-wrap:anywhere}
+  #integrityEngine .sr-result-table .btn{white-space:normal;min-height:30px;padding:5px 8px;font-size:10px;line-height:1.2}
+  @media(max-width:900px){
+    #integrityEngine .sr-subtabs{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;padding:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+    #integrityEngine .sr-subtab{flex:0 0 150px;min-height:48px;font-size:9.5px;padding:5px 7px}
+    #integrityEngine .sr-subtab .sr-num{font-size:8.5px}
+  }
+  @media(max-width:600px){
+    #integrityEngine .sr-subtabs{gap:5px;padding:5px;border-radius:10px}
+    #integrityEngine .sr-subtab{flex-basis:138px;min-height:46px;font-size:9px;padding:5px 6px}
+    #integrityEngine .sr-result-table{min-width:560px}
+    #integrityEngine .sr-detail{padding:9px}
+    #integrityEngine .sr-result-table th,#integrityEngine .sr-result-table td{padding:7px 8px}
+  }
+</style>
+  <div class="sr-subtabs" role="tablist" aria-label="Jenis pemeriksaan rekonsiliasi stok">
+   <button class="sr-subtab active" type="button" role="tab" aria-selected="true" data-sr-tab="core" onclick="switchStockReconSubTab_('core')"><span class="sr-num">01</span><span class="sr-label-line">Master Produk &amp; Batch</span><span class="sr-label-line">Kartu Stok</span></button>
+   <button class="sr-subtab" type="button" role="tab" aria-selected="false" data-sr-tab="tx" onclick="switchStockReconSubTab_('tx')"><span class="sr-num">02</span><span class="sr-label-line">Transaksi</span><span class="sr-label-line">&amp; Jurnal</span></button>
+   <button class="sr-subtab" type="button" role="tab" aria-selected="false" data-sr-tab="orphan" onclick="switchStockReconSubTab_('orphan')"><span class="sr-num">03</span><span class="sr-label-line">Mutasi Yatim</span><span class="sr-label-line">&amp; Duplikasi</span></button>
+   <button class="sr-subtab" type="button" role="tab" aria-selected="false" data-sr-tab="recovery" onclick="switchStockReconSubTab_('recovery')"><span class="sr-num">04</span><span class="sr-label-line">Transaction</span><span class="sr-label-line">Recovery</span></button>
+   <button class="sr-subtab" type="button" role="tab" aria-selected="false" data-sr-tab="safety" onclick="switchStockReconSubTab_('safety')"><span class="sr-num">05</span><span class="sr-label-line">Concurrency &amp; Rollback</span><span class="sr-label-line">Isolasi Tenant</span></button>
+  </div>
+  <div class="sr-subpanel active" data-sr-panel="core"><div class="ie-tool"><h3>Rekonsiliasi Master Produk, Batch &amp; Kartu Stok</h3><p>Memvalidasi referensi Batch terhadap Master Produk, membandingkan saldo Batch dengan net Kartu Stok, serta mendeteksi produk/batch yatim dan stok negatif. Skema Master Produk tidak menyimpan saldo stok tersendiri.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('stockReconciliation','stockCore','stockReconCoreHost')">Jalankan Pemeriksaan</button><div id="stockReconCoreHost" class="ie-result"></div></div><div class="ie-note" style="margin-bottom:12px">Pemeriksaan bersifat diagnostik. Pemulihan transaksi hanya menghasilkan kandidat dan rencana tindakan; tidak mengubah status jurnal atau saldo secara otomatis. Jalankan backup dan verifikasi sumber transaksi sebelum tindakan korektif.</div></div>
+  <div class="sr-subpanel" data-sr-panel="tx"><div class="ie-tool"><h3>Rekonsiliasi Transaksi &amp; Jurnal</h3><p>Memeriksa status PARTIAL/PREPARED, referensi transaksi, mutasi Kartu Stok, serta duplikasi referensi transaksi.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('stockReconciliation','stockTransactions','stockReconTxHost')">Jalankan Pemeriksaan</button><div id="stockReconTxHost" class="ie-result"></div></div></div>
+  <div class="sr-subpanel" data-sr-panel="orphan"><div class="ie-tool"><h3>Deteksi Mutasi Yatim &amp; Duplikasi</h3><p>Mendeteksi Kartu Stok tanpa transaksi sumber, transaksi tanpa mutasi, referensi tidak valid, dan ID/referensi ganda.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('stockReconciliation','stockOrphans','stockReconOrphanHost')">Jalankan Pemeriksaan</button><div id="stockReconOrphanHost" class="ie-result"></div></div></div>
+  <div class="sr-subpanel" data-sr-panel="recovery"><div class="ie-tool"><h3>Transaction Recovery &amp; Perbaikan Terkendali</h3><p>Menyusun kandidat pemulihan dan prasyarat berdasarkan jurnal serta keberadaan transaksi dan mutasi. Tidak melakukan commit/rollback produksi otomatis.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('stockReconciliation','stockRecoveryPreview','stockReconRecoveryHost')">Analisis Kandidat Recovery</button><div id="stockReconRecoveryHost" class="ie-result"></div></div></div>
+  <div class="sr-subpanel" data-sr-panel="safety"><div class="ie-tool"><h3>Concurrency, Rollback &amp; Isolasi Tenant</h3><p>Menguji akuisisi LockService, kecocokan Spreadsheet tenant, dan rollback pada fixture Spreadsheet sementara.</p><button class="btn danger" onclick="runIntegrityEngineTenantActionUI_('stockReconciliation','stockSafety','stockReconSafetyHost')">Jalankan Uji Keamanan</button><div id="stockReconSafetyHost" class="ie-result"></div></div></div>
+ </section>
+ <section class="ie-panel" data-ie-panel="recovery">
+ <style>
+ #integrityEngine .br-subtabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:7px;margin:12px 0;background:var(--surface-soft,#f1f5f9);border:1px solid var(--border,#dbe2ea);border-radius:12px}
+ #integrityEngine .br-subtab{min-width:0;min-height:58px;padding:7px 5px;border:1px solid var(--border,#dbe2ea);border-radius:9px;background:var(--surface,#fff);color:var(--text,#334155);font-size:10px;font-weight:750;line-height:1.25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;cursor:pointer}
+ #integrityEngine .br-subtab .br-num{font-size:9px;color:var(--muted,#64748b);font-weight:800}
+ #integrityEngine .br-subtab.active{background:var(--primary,#2563eb);border-color:var(--primary,#2563eb);color:#fff;box-shadow:0 3px 10px rgba(37,99,235,.18)}
+ #integrityEngine .br-subtab.active .br-num{color:#dbeafe}
+ #integrityEngine .br-subpanel{display:none;min-width:0}
+ #integrityEngine .br-subpanel.active{display:block}
+ #integrityEngine .br-subpanel .ie-tool{background:var(--surface,#fff);border:1px solid var(--border,#dbe2ea);border-radius:12px;padding:14px;min-width:0}
+ #integrityEngine .br-subpanel .ie-tool h3{font-size:13px;margin:0 0 5px}
+ #integrityEngine .br-subpanel .ie-tool p{font-size:11px;line-height:1.5;margin:0 0 10px;color:var(--muted,#64748b)}
+ #integrityEngine .br-subpanel .ie-result{margin-top:10px;min-width:0}
+ @media(max-width:850px){#integrityEngine .br-subtabs{grid-template-columns:repeat(6,minmax(88px,1fr));gap:6px;overflow-x:auto;overscroll-behavior-x:contain}}
+ @media(max-width:520px){#integrityEngine .br-subtabs{grid-template-columns:repeat(6,minmax(82px,1fr));gap:5px;padding:5px;overflow-x:auto}#integrityEngine .br-subtab{min-height:53px;padding:5px 2px;font-size:9px}#integrityEngine .br-subpanel .ie-tool{padding:10px}#integrityEngine .br-subpanel .ie-result .table-wrap{max-width:100%;overflow-x:auto}}
+ </style>
+ <div class="br-subtabs" role="tablist" aria-label="Jenis pemeriksaan Backup dan Recovery">
+  <button class="br-subtab active" type="button" role="tab" aria-selected="true" data-br-tab="status" onclick="switchBackupRecoverySubTab_('status')"><span class="br-num">01</span><span>Status</span><span>Backup</span></button>
+  <button class="br-subtab" type="button" role="tab" aria-selected="false" data-br-tab="manual" onclick="switchBackupRecoverySubTab_('manual')"><span class="br-num">02</span><span>Backup</span><span>Manual</span></button>
+  <button class="br-subtab" type="button" role="tab" aria-selected="false" data-br-tab="daily" onclick="switchBackupRecoverySubTab_('daily')"><span class="br-num">03</span><span>Backup</span><span>Harian</span></button>
+  <button class="br-subtab" type="button" role="tab" aria-selected="false" data-br-tab="validate" onclick="switchBackupRecoverySubTab_('validate')"><span class="br-num">04</span><span>Validasi</span><span>Backup</span></button>
+  <button class="br-subtab" type="button" role="tab" aria-selected="false" data-br-tab="dryrun" onclick="switchBackupRecoverySubTab_('dryrun')"><span class="br-num">05</span><span>Restore</span><span>Dry-Run</span></button>
+  <button class="br-subtab" type="button" role="tab" aria-selected="false" data-br-tab="pitr" onclick="switchBackupRecoverySubTab_('pitr')"><span class="br-num">06</span><span>PITR</span><span>Snapshot</span></button>
+ </div>
+ <div class="br-subpanel active" data-br-panel="status"><div class="ie-tool"><h3>Status Backup</h3><p>Memeriksa status folder, jadwal, backup terakhir, dan pesan kesalahan untuk tenant terpilih.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('recovery','backupStatus','backup4dStatus')">Periksa Status Backup</button><div id="backup4dStatus" class="ie-result"></div></div></div>
+ <div class="br-subpanel" data-br-panel="manual"><div class="ie-tool"><h3>Backup Manual</h3><p>Membuat salinan database tenant terpilih ke Google Drive.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('recovery','backupNow','backupManualHost')">Buat Backup Sekarang</button><div id="backupManualHost" class="ie-result"></div></div></div>
+ <div class="br-subpanel" data-br-panel="daily"><div class="ie-tool"><h3>Backup Harian</h3><p>Backup terjadwal menggunakan satu trigger global untuk seluruh tenant aktif, bukan hanya tenant yang sedang dipilih.</p><button class="btn primary" onclick="enableAutomaticBackup()">Aktifkan Backup Harian (Global)</button><div id="backupDailyHost" class="ie-result"><div class="muted">Pengaturan backup harian dijalankan secara global.</div></div></div></div>
+ <div class="br-subpanel" data-br-panel="validate"><div class="ie-tool"><h3>Validasi Backup Drive</h3><p>Memeriksa checksum dan struktur file backup terbaru pada tenant terpilih.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('recovery','backupValidate','backupValidation4dHost')">Validasi Backup Drive</button><div id="backupValidation4dHost" class="ie-result"></div></div></div>
+ <div class="br-subpanel" data-br-panel="dryrun"><div class="ie-tool"><h3>Restore Dry-Run</h3><p>Memvalidasi berkas JSON tanpa menulis ke database. Tenant target wajib dipilih.</p><input id="restoreBackupFile" type="file" accept=".json,application/json" style="width:100%;max-width:100%;margin:5px 0 9px"><button class="btn primary" onclick="runIntegrityEngineDryRun_()">Jalankan Restore Dry-Run</button><div id="restoreDryRunHost" class="ie-result"></div></div></div>
+ <div class="br-subpanel" data-br-panel="pitr"><div class="ie-tool"><h3>PITR Snapshot</h3><p>Memeriksa status snapshot dan membuat baseline untuk tenant terpilih. Trigger snapshot berkala tetap bersifat global.</p><div class="ie-actions"><button class="btn" onclick="runIntegrityEngineTenantActionUI_('recovery','pitrStatus','diPitrHost')">Status PITR</button><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('recovery','pitrBaseline','diPitrHost')">Buat Baseline PITR</button></div><div id="diPitrHost" class="ie-result"></div></div></div>
+ </section>
+ <section class="ie-panel" data-ie-panel="prevention">
+<style id="prevention-subtabs-style">
+#integrityEngine .pv-subtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+#integrityEngine .pv-subtab{min-width:0;min-height:52px;padding:5px 6px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--text);font-size:10px;line-height:1.15;font-weight:750;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px}
+#integrityEngine .pv-subtab .pv-num{font-size:9px;color:var(--muted);font-weight:800}#integrityEngine .pv-subtab .pv-name{font-size:10px;line-height:1.15;display:block}
+#integrityEngine .pv-subtab.active{background:linear-gradient(110deg,#147da8 0%,#18aeb5 100%)!important;border-color:#176080!important;color:#fff!important;border-radius:12px!important;box-shadow:0 3px 9px rgba(15,65,100,.20)!important}
+#integrityEngine .pv-subpanel{display:none;min-width:0}#integrityEngine .pv-subpanel.active{display:block}#integrityEngine .pv-subpanel .ie-tool{margin:0}
+@media(max-width:760px){#integrityEngine .pv-subtabs{gap:4px;padding:5px}#integrityEngine .pv-subtab{min-height:48px;padding:4px 3px;font-size:9px}#integrityEngine .pv-subtab .pv-name{font-size:9px}}
+@media(max-width:520px){#integrityEngine .pv-subtabs{grid-template-columns:repeat(4,minmax(88px,1fr));overflow-x:auto;overscroll-behavior-x:contain}#integrityEngine .pv-subpanel .ie-tool{padding:10px}#integrityEngine .pv-subpanel .ie-result .table-wrap{max-width:100%;overflow-x:auto}}
+
+/* Prevention & Test: compact one-line tabs and structured result tables */
+#integrityEngine .pv-subtabs{display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:6px;margin:12px 0;background:var(--surface-soft);border:1px solid var(--line);border-radius:12px}
+#integrityEngine .pv-subtab{flex:1 0 0;min-width:112px;min-height:48px;padding:5px 7px;font-size:10px;line-height:1.12;white-space:normal}
+#integrityEngine .pv-subtab .pv-name{font-size:10px;line-height:1.15;font-weight:750}
+#integrityEngine .pv-subpanel{min-width:0}
+#integrityEngine .pv-subpanel .ie-tool{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px;min-width:0}
+#integrityEngine .pv-subpanel .ie-result{margin-top:12px;min-width:0}
+#integrityEngine .pv-subpanel .ie-result .ie-note{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft);font-size:11px;margin-bottom:9px}
+#integrityEngine .pv-subpanel .ie-result .table-wrap{max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:10px}
+#integrityEngine .pv-subpanel .ie-result table{width:100%;min-width:590px;border-collapse:separate;border-spacing:0;font-size:11px}
+#integrityEngine .pv-subpanel .ie-result th{position:sticky;top:0;background:var(--surface-soft);color:var(--text);font-weight:800;white-space:nowrap}
+#integrityEngine .pv-subpanel .ie-result td,#integrityEngine .pv-subpanel .ie-result th{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+#integrityEngine .pv-subpanel .ie-result tr:last-child td{border-bottom:0}
+#integrityEngine .pv-subpanel .ie-result .sr-detail{padding:12px;background:var(--surface-soft);border:1px solid var(--line);border-radius:9px;margin:6px 0}
+#integrityEngine .pv-subpanel .ie-result .sr-detail h4{font-size:12px;margin:0 0 8px}
+
+/* Post-Transaction Validation KPI: keep all three ie-note cards on one row
+   across desktop, tablet, and mobile screens. */
+#integrityEngine #postTxIntegritySummary>.ie-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:10px!important;
+  width:100%;
+  align-items:stretch;
+}
+#integrityEngine #postTxIntegritySummary>.ie-grid>.ie-note{
+  min-width:0;
+  width:auto;
+  box-sizing:border-box;
+  overflow-wrap:anywhere;
+}
+@media(max-width:760px){
+  #integrityEngine #postTxIntegritySummary>.ie-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:6px!important;
+  }
+  #integrityEngine #postTxIntegritySummary>.ie-grid>.ie-note{
+    padding:8px 7px!important;
+    font-size:10px!important;
+    line-height:1.35;
+  }
+  #integrityEngine #postTxIntegritySummary>.ie-grid>.ie-note>div{
+    font-size:18px!important;
+  }
+}
+@media(max-width:420px){
+  #integrityEngine #postTxIntegritySummary>.ie-grid{gap:4px!important}
+  #integrityEngine #postTxIntegritySummary>.ie-grid>.ie-note{
+    padding:7px 5px!important;
+    font-size:9px!important;
+  }
+  #integrityEngine #postTxIntegritySummary>.ie-grid>.ie-note>div{
+    font-size:16px!important;
+  }
+}
+@media(max-width:760px){#integrityEngine .pv-subtabs{gap:5px;padding:5px}#integrityEngine .pv-subtab{flex:0 0 132px;min-width:132px;min-height:46px;font-size:9px}#integrityEngine .pv-subtab .pv-name{font-size:9px}#integrityEngine .pv-subpanel .ie-tool{padding:11px}}
+@media(max-width:420px){#integrityEngine .pv-subtab{flex-basis:120px;min-width:120px}#integrityEngine .pv-subpanel .ie-result table{min-width:560px}}
+
+</style>
+<style id="integrity-active-tab-color-final">
+  #integrityEngine .di-subtabs .di-subtab.active,
+  #integrityEngine .sr-subtabs .sr-subtab.active,
+  #integrityEngine .pv-subtabs .pv-subtab.active{
+    background:linear-gradient(110deg,#147da8 0%,#18aeb5 100%)!important;
+    background-color:#165b80!important;
+    border:1px solid #176080!important;
+    color:#fff!important;
+    border-radius:12px!important;
+    box-shadow:0 3px 9px rgba(15,65,100,.20)!important;
+  }
+  #integrityEngine .di-subtabs .di-subtab.active *,
+  #integrityEngine .sr-subtabs .sr-subtab.active *,
+  #integrityEngine .pv-subtabs .pv-subtab.active *{color:#fff!important}
+  #integrityEngine .di-subtabs .di-subtab.active .di-subtab-num,
+  #integrityEngine .sr-subtabs .sr-subtab.active .sr-num,
+  #integrityEngine .pv-subtabs .pv-subtab.active .pv-num{color:#dbeafe!important}
+</style>
+
+<div class="pv-subtabs" role="tablist" aria-label="Jenis pemeriksaan Prevention dan Test">
+<button type="button" class="pv-subtab active" role="tab" aria-selected="true" data-pv-tab="capacity" onclick="switchPreventionSubTab_('capacity')"><span class="pv-num">01</span><span class="pv-name">Monitoring Kapasitas<br>Spreadsheet</span></button>
+<button type="button" class="pv-subtab" role="tab" aria-selected="false" data-pv-tab="stress" onclick="switchPreventionSubTab_('stress')"><span class="pv-num">02</span><span class="pv-name">Read-only<br>Stress Test</span></button>
+<button type="button" class="pv-subtab" role="tab" aria-selected="false" data-pv-tab="failure" onclick="switchPreventionSubTab_('failure')"><span class="pv-num">03</span><span class="pv-name">Failure Injection<br>Terisolasi</span></button>
+<button type="button" class="pv-subtab" role="tab" aria-selected="false" data-pv-tab="summary" onclick="switchPreventionSubTab_('summary')"><span class="pv-num">04</span><span class="pv-name">Ringkasan<br>Diagnosis</span></button><button type="button" class="pv-subtab" role="tab" aria-selected="false" data-pv-tab="posttx" onclick="switchPreventionSubTab_('posttx');loadPostTransactionIntegrityReport_()"><span class="pv-num">05</span><span class="pv-name">Post-Transaction<br>Validation</span></button><button type="button" class="pv-subtab" role="tab" aria-selected="false" data-pv-tab="recoveryAudit" onclick="switchPreventionSubTab_('recoveryAudit');loadRecoveryAuditUI_()"><span class="pv-num">06</span><span class="pv-name">Recovery &amp;<br>Audit Trail</span></button></div>
+<div class="pv-subpanel active" data-pv-panel="capacity"><div class="ie-tool"><h3>Monitoring Kapasitas Spreadsheet</h3><p>Mengukur ukuran file, jumlah baris, dan sel grid tenant terpilih.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('prevention','spreadsheetHealth','capacity4dHost')">Periksa Kapasitas</button><div id="capacity4dHost" class="ie-result" aria-live="polite"><div class="muted">Hasil pemeriksaan kapasitas akan ditampilkan dalam tabel setelah pemeriksaan dijalankan.</div></div></div></div>
+<div class="pv-subpanel" data-pv-panel="stress"><div class="ie-tool"><h3>Read-only Stress Test</h3><p>Menguji respons pemeriksaan tanpa mengubah data operasional tenant.</p><button class="btn primary" onclick="runIntegrityEngineTenantActionUI_('prevention','stressTest','stress4dHost')">Jalankan Stress Test</button><div id="stress4dHost" class="ie-result" aria-live="polite"><div class="muted">Hasil Read-only Stress Test akan ditampilkan dalam tabel setelah pengujian dijalankan.</div></div></div></div>
+<div class="pv-subpanel" data-pv-panel="failure"><div class="ie-tool"><h3>Failure Injection Terisolasi</h3><p>Pengujian kegagalan dilakukan pada Spreadsheet sementara, bukan database tenant. Operasi ini bersifat global dan tidak terpengaruh pilihan tenant.</p><button class="btn danger" onclick="runFailureInjection4D()">Jalankan Failure Injection</button><div id="failureInjection4dHost" class="ie-result" aria-live="polite"><div class="muted">Hasil Failure Injection terisolasi akan ditampilkan setelah pengujian global dijalankan.</div></div></div></div>
+<div class="pv-subpanel" data-pv-panel="summary"><div class="ie-tool"><h3>Ringkasan Diagnosis Terakhir</h3><p>Temuan WARNING/FAIL dari Integrity Scan terakhir. Gunakan Detail untuk melihat uraian pemeriksaan dan langkah tindak lanjut.</p><div id="diPreventionSummary" class="muted">Belum ada hasil scan.</div><div id="diPreventionSummaryTable" class="ie-result"></div></div></div><div class="pv-subpanel" data-pv-panel="posttx"><div class="ie-tool"><h3>Post-Transaction Integrity Validation</h3><p>Memantau hasil validasi otomatis setelah transaksi penjualan, pembelian, retur, pembatalan penjualan, dan stok opname selesai ditulis. Validasi membandingkan transaksi sumber, mutasi Kartu Stok, dan saldo Batch sebelum jurnal ditandai COMMITTED.</p><div class="ie-actions"><button type="button" class="btn primary" onclick="loadPostTransactionIntegrityReport_()">Muat Hasil Validasi</button></div><div id="postTxIntegritySummary" class="ie-result"><div class="muted">Belum ada hasil validasi pascatransaksi.</div></div></div></div><div class="pv-subpanel" data-pv-panel="recoveryAudit"><div class="ie-tool"><h3>Recovery &amp; Audit Trail</h3><p>Riwayat append-only transaksi, validasi, Repair, dan rollback. Pilih tepat satu tenant. Rollback Repair hanya tersedia untuk Plan APPLIED dan ditolak bila nilai target telah berubah setelah Repair.</p><div class="ie-actions"><button type="button" class="btn primary" onclick="loadRecoveryAuditUI_()">Muat Recovery &amp; Audit</button><button type="button" class="btn secondary" onclick="loadTransactionRecoveryQueueUI_()">Muat Antrean Transaksi PARTIAL/PREPARED</button></div><div id="recoveryQueueHost" class="ie-result"></div><div id="recoveryAuditHost" class="ie-result"></div><div class="ie-tool" style="margin-top:12px"><h4>Transaction Write-Ahead Snapshot Engine</h4><p>Setiap transaksi yang didukung menyimpan before-image sebelum penulisan operasional. Jika proses gagal sebelum COMMITTED, sistem mencoba rollback otomatis berdasarkan snapshot, memeriksa atribusi baris, lalu memverifikasi hasil. Jika bukti tidak lengkap atau ada baris yang tidak dapat diatribusikan, transaksi tetap PARTIAL untuk diagnosis manual.</p><div class="ie-actions"><button type="button" class="btn primary" onclick="loadTransactionWalReportUI_()">Muat Write-Ahead Snapshot</button></div><div id="transactionWalHost" class="ie-result"></div><div class="ie-actions" style="margin-top:8px"><input id="walVerifyJournalId" placeholder="ID Transaction Journal" style="min-width:220px;flex:1"><button type="button" class="btn secondary" onclick="verifyTransactionWalUI_()">Verifikasi Snapshot</button><button type="button" class="btn danger" onclick="recoverStaleTransactionWalUI_()">Pulihkan Jurnal Terputus</button></div><div id="transactionWalVerifyHost" class="ie-result"></div></div><div class="ie-tool" style="margin-top:12px"><h4>Manual Repair Rollback</h4><p>Masukkan Repair Plan ID berstatus APPLIED. Sistem membuat backup, memeriksa konflik nilai, mengembalikan nilai BEFORE, lalu memverifikasi hasilnya.</p><label for="raRollbackPlanId">Repair Plan ID</label><input id="raRollbackPlanId" style="width:100%;margin:5px 0 8px" placeholder="Contoh: 0123456789ABCDEF"><label for="raRollbackConfirm">Konfirmasi</label><input id="raRollbackConfirm" style="width:100%;margin:5px 0 8px" placeholder="ROLLBACK REPAIR [PLAN_ID]"><button type="button" class="btn danger" onclick="rollbackIntegrityRepairPlanUI_()">Rollback Repair</button><div id="raRollbackHost" class="ie-result"></div></div></div></div></section>
+ <div class="muted" style="font-size:11px">Seluruh tab hanya menjalankan fungsi sesuai tenant terpilih. Backup harian dan Failure Injection merupakan operasi global sesuai sifat trigger dan lingkungan pengujiannya.</div></div>`;
+ loadDataIntegrityTenants_();
+}
+
+function renderIntegrityRepairPlaybook_(){
+ const host=$('diRepairPlaybook');if(!host)return;
+ const findings=[];
+ (DI_LAST_RESULT?.results||[]).forEach(t=>(t.checks||[]).filter(c=>String(c.status).toUpperCase()!=='PASS').forEach(c=>findings.push({tenant:t,check:c})));
+ const summary=$('diPreventionSummary');
+ if(summary)summary.textContent=DI_LAST_RESULT?`${findings.length} temuan WARNING/FAIL pada ${DI_LAST_RESULT.tenantCount||0} tenant.`:'Belum ada hasil scan.';
+ if(!DI_LAST_RESULT){host.innerHTML='<div class="muted">Jalankan Integrity Scan terlebih dahulu.</div>';const pv=$('diPreventionSummaryTable');if(pv)pv.innerHTML=host.innerHTML;return;}
+ if(!findings.length){DI_REPAIR_FINDING_CONTEXTS_=[];host.innerHTML='<div class="success">Tidak ada temuan WARNING/FAIL pada hasil scan terakhir.</div>';const pv=$('diPreventionSummaryTable');if(pv)pv.innerHTML=host.innerHTML;return;}
+ DI_REPAIR_FINDING_CONTEXTS_=findings.map((x,i)=>({
+  findingId:`${String(DI_LAST_RESULT.finishedAt||'scan').replace(/[^a-z0-9]/gi,'')}-${String(x.tenant.tenantCode||'tenant')}-${i+1}`,
+  scanFinishedAt:DI_LAST_RESULT.finishedAt||'',tenantCode:String(x.tenant.tenantCode||''),tenantName:String(x.tenant.tenantName||x.tenant.tenantCode||'Tenant'),
+  checkName:String(x.check.name||'Pemeriksaan'),status:String(x.check.status||'WARNING').toUpperCase(),summary:String(x.check.summary||'Perlu pemeriksaan lanjutan.'),details:x.check.details||{},priority:/backup|pitr/i.test(String(x.check.name||''))?'KRITIS':/batch|stok|jurnal|transaksi/i.test(String(x.check.name||''))?'TINGGI':'MENENGAH'
+ }));
+ const rows=findings.map((x,i)=>{
+  const c=x.check,n=String(c.name||'').toLowerCase();
+  const risk=DI_REPAIR_FINDING_CONTEXTS_[i].priority;
+  const steps=/batch|stok/.test(n)?['Identifikasi ProdukID dan NoBatch yang berbeda.','Telusuri transaksi pembentuk saldo dan arah mutasi kartu stok.','Backup database sebelum koreksi.','Koreksi sumber data yang terbukti salah, bukan menyamakan angka tanpa bukti.','Jalankan ulang Integrity Scan.']:/jurnal|transaksi/.test(n)?['Catat Jenis, Referensi, Status, Tahap, dan error jurnal.','Pastikan transaksi utama dan mutasi kartu stok tersedia.','Jangan ubah status COMMITTED secara manual sebelum seluruh efek transaksi terbukti.','Pulihkan melalui prosedur transaksi yang tervalidasi.','Jalankan ulang rekonsiliasi.']:['Periksa rincian dan sumber data aktual.','Buat backup sebelum perubahan.','Lakukan koreksi sesuai skema dan sumber kebenaran aplikasi.','Validasi ulang setelah tindakan.'];
+  const id='diFindingDetail_'+i;
+  const detail=`<div class="di-detail"><h4>Rincian Hasil Pemeriksaan</h4><p><b>Ringkasan:</b> ${esc(c.summary||'Perlu pemeriksaan lanjutan.')}</p><p><b>Risiko:</b> ${risk}</p>${c.details&&typeof c.details==='object'?srDetailHtml_(c.details):''}<h4 style="margin-top:10px">Langkah Diagnosis dan Penyelesaian</h4><ol style="padding-left:20px;font-size:11px;line-height:1.6">${steps.map(v=>'<li>'+esc(v)+'</li>').join('')}</ol><p class="muted">Siapkan Repair hanya setelah sumber data dan nilai koreksi dapat dibuktikan.</p></div>`;
+  return `<tr><td><b>${esc(x.tenant.tenantName||x.tenant.tenantCode)}</b><div class="muted" style="font-size:10px">${esc(x.tenant.tenantCode||'')}</div></td><td>${esc(c.name||'Pemeriksaan')}</td><td>${diStatus_(c.status)}</td><td><span class="badge ${risk==='KRITIS'?'red':risk==='TINGGI'?'yellow':'blue'}">${risk}</span></td><td><div class="ie-actions"><button type="button" class="btn btn-sm" data-di-detail-btn="${id}" aria-expanded="false" onclick="toggleDiagnosisFindingDetail_('${id}')">Detail</button><button type="button" class="btn btn-sm primary" onclick="prepareIntegrityRepairFromFinding_(${i})">Siapkan Repair</button></div></td></tr><tr><td colspan="5" style="padding:0;border:0"><div id="${id}" hidden>${detail}</div></td></tr>`;
+ }).join('');
+ host.innerHTML=`<div class="table-wrap"><table class="di-result-table"><thead><tr><th>Toko/Apotek</th><th>Jenis Pemeriksaan</th><th>Status</th><th>Prioritas</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ const pvSummary=$('diPreventionSummaryTable');if(pvSummary)pvSummary.innerHTML=host.innerHTML;
+}
+
+function renderRootCauseAnalysis_(r){
+ const results=Array.isArray(r?.results)?r.results:[];
+ if(!results.length)return '<div class="muted">Tidak ada hasil Root Cause Analysis.</div>';
+ return results.map(tenant=>{
+  if(tenant.error)return `<div class="error">${esc(tenant.tenantName||tenant.tenantCode)}: ${esc(tenant.error)}</div>`;
+  const d=tenant.data||{},s=d.summary||{},causes=d.rootCauses||[];
+  const cards=causes.map(c=>`<div class="ie-note" style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(c.title||c.code)}</b><span class="badge ${c.severity==='FAIL'?'red':'yellow'}">${esc(c.severity)} · ${esc(c.confidence)} CONFIDENCE</span></div><div style="margin-top:6px">${esc(c.summary)}</div><div class="muted" style="margin-top:6px">Kode: ${esc(c.code)} · ID: ${esc(c.findingId)}</div><details style="margin-top:8px"><summary>Bukti dan korelasi</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(c.evidence,null,2))}</pre></details><div style="margin-top:7px"><b>Rekomendasi:</b> ${esc(c.recommendation)}</div><div class="muted" style="font-size:10px;margin-top:5px">Verifikasi dokumen sumber sebelum membuat perubahan.</div></div>`).join('');
+  return `<div class="ie-note"><b>${esc(tenant.tenantName||tenant.tenantCode)}</b> · ${esc(tenant.tenantCode)}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:7px"><span class="badge red">FAIL ${Number(s.fail||0)}</span><span class="badge yellow">WARNING ${Number(s.warning||0)}</span><span class="badge">TOTAL ${Number(s.total||0)}</span><span class="badge">LOW CONFIDENCE ${Number(s.lowConfidence||0)}</span></div></div>${cards||'<div class="muted">Tidak ditemukan kandidat akar masalah dari pemeriksaan ini.</div>'}<div class="muted" style="font-size:10px;margin-top:8px">Analisis read-only. ${(d.limitations||[]).map(esc).join(' ')}</div>`;
+ }).join('');
+}
+
+function renderRepairRecommendations_(r){
+ const results=Array.isArray(r?.results)?r.results:[];DI_REPAIR_RECOMMENDATION_CONTEXTS_=[];
+ if(!results.length)return '<div class="muted">Tidak ada hasil pemetaan rekomendasi.</div>';
+ return results.map(t=>{
+  if(t.error)return `<div class="error">${esc(t.tenantName||t.tenantCode)}: ${esc(t.error)}</div>`;
+  const d=t.data||{},sum=d.summary||{},items=d.recommendations||[];
+  const cards=items.map(x=>{
+   const idx=DI_REPAIR_RECOMMENDATION_CONTEXTS_.push({tenantCode:t.tenantCode,tenantName:t.tenantName,recommendation:x})-1;
+   const badge=x.mode==='CONTROLLED_CANDIDATE'?'blue':x.mode==='RECOVERY_WORKFLOW'?'yellow':'red';
+   const action=x.mode==='CONTROLLED_CANDIDATE'?`<button type="button" class="btn btn-sm primary" onclick="openRepairRecommendationContext_(${idx})">Buka Controlled Repair</button>`:'';
+   return `<article class="ie-note" style="margin:9px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(x.title||x.code)}</b><span class="badge ${x.severity==='FAIL'?'red':'yellow'}">${esc(x.priority)} · ${esc(x.confidence)} CONFIDENCE</span></div><div style="margin-top:6px">${esc(x.why)}</div><div class="muted" style="margin-top:6px">Jalur: <b>${esc(x.path)}</b> · Target: <b>${esc(x.target)}</b></div><div style="margin-top:7px"><b>Langkah yang direkomendasikan</b><ol style="padding-left:20px;margin:5px 0">${(x.steps||[]).map(v=>'<li>'+esc(v)+'</li>').join('')}</ol></div><details><summary>Bukti wajib dan batasan</summary><p><b>Bukti yang harus disiapkan</b></p><ul style="padding-left:20px">${(x.evidenceRequired||[]).map(v=>'<li>'+esc(v)+'</li>').join('')}</ul><p><b>Batasan:</b> ${esc(x.blockedReason||'—')}</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(x.sourceEvidence||{},null,2))}</pre></details><div class="ie-actions" style="margin-top:8px">${action}<span class="badge ${badge}">${esc(x.mode)}</span></div></article>`;
+  }).join('');
+  return `<div class="ie-note"><b>${esc(t.tenantName||t.tenantCode)}</b> · ${esc(t.tenantCode)}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px"><span class="badge">TOTAL ${Number(sum.total||0)}</span><span class="badge blue">CONTROLLED ${Number(sum.controlledCandidates||0)}</span><span class="badge yellow">RECOVERY ${Number(sum.recoveryWorkflows||0)}</span><span class="badge red">MANUAL REVIEW ${Number(sum.manualReview||0)}</span></div></div>${cards||'<div class="muted">Tidak ada temuan yang memerlukan rekomendasi perbaikan.</div>'}<div class="ie-note" style="margin-top:9px"><b>Catatan keselamatan</b><ul style="padding-left:20px;margin:5px 0">${(d.limitations||[]).map(v=>'<li>'+esc(v)+'</li>').join('')}</ul></div>`;
+ }).join('');
+}
+
+function renderDiagnosisActionResult_(action,r){
+ const rows=Array.isArray(r?.results)?r.results:[];
+ if(!rows.length)return '<div class="muted" style="padding:12px 2px">Tidak ada tenant yang mengembalikan hasil pemeriksaan.</div>';
+ const body=rows.map((x,i)=>{
+  const id='diActionDetail_'+String(action).replace(/[^a-z0-9]/gi,'')+'_'+i+'_'+Date.now();
+  const failed=!!x.error;
+  const status=failed?'<span class="badge red">GAGAL</span>':'<span class="badge green">SELESAI</span>';
+  const detail=failed?`<div class="error">${esc(x.error)}</div>`:srDetailHtml_(x.data);
+  return `<tr><td><b>${esc(x.tenantName||x.tenantCode||'Tenant')}</b></td><td>${esc(x.tenantCode||'—')}</td><td>${status}</td><td>${esc(x.error||x.summary||'Pemeriksaan selesai.')}</td><td><button type="button" class="btn btn-sm" data-di-action-detail-btn="${id}" aria-expanded="false" onclick="toggleDiagnosisActionDetail_('${id}')">Detail</button></td></tr><tr><td colspan="5" style="padding:0;border:0"><div class="di-action-detail" id="${id}" hidden><h4>Rincian Hasil Pemeriksaan · ${esc(x.tenantName||x.tenantCode||'Tenant')}</h4>${detail||'<div class="muted">Tidak ada rincian tambahan.</div>'}</div></td></tr>`;
+ }).join('');
+ return `<div class="ie-note"><b>${esc(action)}</b> · ${rows.length} tenant diproses. Rincian tiap tenant tersedia melalui tombol Detail.</div><div class="di-result-scroll" style="margin-top:9px"><table class="di-result-table"><thead><tr><th>Nama Toko/Apotek</th><th>Kode Tenant</th><th>Status</th><th>Ringkasan Hasil</th><th>Aksi</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function renderPostRepairAssuranceUI_(a){
+ if(!a)return '<div class="ie-note">Post-Repair Assurance belum tersedia.</div>';
+ const color=a.status==='PASS'?'green':a.status==='PASS_WITH_REMAINING_FINDINGS'?'yellow':'red';
+ const cats=Object.entries(a.integrityComparison?.categories||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.before}</td><td>${v.after}</td><td>${v.resolved}</td><td>${v.introduced}</td></tr>`).join('');
+ const targets=(a.targetVerification?.details||[]).map(x=>`<tr><td>${esc(x.sheet)}!${esc(x.row)}</td><td>${esc(x.field)}</td><td>${esc(x.expected)}</td><td>${esc(x.actual)}</td><td><span class="badge ${x.passed?'green':'red'}">${x.passed?'PASS':'FAIL'}</span></td></tr>`).join('');
+ return `<div class="ie-note" style="margin-top:12px"><h4>Advanced Repair Verification &amp; Post-Repair Integrity Assurance</h4><span class="badge ${color}">${esc(a.status)}</span><p>Target verification: ${esc(a.targetVerification?.status)} · Domain: ${esc(a.domain?.status)} · Temuan terselesaikan: ${Number(a.integrityComparison?.resolved||0)} · Temuan baru: ${Number(a.integrityComparison?.introduced||0)} · Sisa: ${Number(a.integrityComparison?.remaining||0)}</p><h4>Perbandingan Integritas Sebelum &amp; Sesudah</h4><div class="table-wrap"><table class="di-result-table"><thead><tr><th>Kategori</th><th>Sebelum</th><th>Sesudah</th><th>Berkurang</th><th>Baru</th></tr></thead><tbody>${cats}</tbody></table></div><h4>Verifikasi Target</h4><div class="table-wrap"><table class="di-result-table"><thead><tr><th>Target</th><th>Field</th><th>Expected</th><th>Actual</th><th>Status</th></tr></thead><tbody>${targets}</tbody></table></div><ul>${(a.limitations||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`;
+}
+
+function renderIntegrityEngineActionResult_(action,r){
+ const rows=Array.isArray(r.results)?r.results:[];
+ const id='srDetail_'+String(action).replace(/[^a-z0-9]/gi,'')+'_'+Date.now();
+ SR_RESULT_CACHE_[id]=rows;
+ const body=rows.map((x,i)=>{
+  const detailId=id+'_'+i;
+  return `<tr><td><b>${esc(x.tenantName||x.tenantCode||'Tenant')}</b></td><td>${esc(x.tenantCode||'—')}</td><td>${x.error?'<span class="badge red">GAGAL</span>':'<span class="badge green">SELESAI</span>'}</td><td>${esc(x.error||x.summary||'Operasi selesai.')}</td><td><button class="btn btn-sm" type="button" data-sr-detail-btn="${detailId}" aria-expanded="false" onclick="toggleStockReconDetail_('${detailId}')">Detail</button></td></tr><tr><td colspan="5" style="padding:0;border:0"><div class="sr-detail" id="${detailId}" hidden><h4>Rincian Hasil Pemeriksaan · ${esc(x.tenantName||x.tenantCode||'Tenant')}</h4>${x.error?`<div class="error">${esc(x.error)}</div>`:srDetailHtml_(x.data)}</div></td></tr>`;
+ }).join('');
+ return `<div class="ie-note"><b>${esc(action)}</b> · ${rows.length} tenant diproses. Setiap tenant memiliki rincian pemeriksaan tersendiri melalui tombol Detail.</div>${rows.length?`<div class="table-wrap" style="margin-top:8px"><table class="sr-result-table"><thead><tr><th>Nama Toko/Apotek</th><th>Kode Tenant</th><th>Status</th><th>Ringkasan Hasil</th><th>Aksi</th></tr></thead><tbody>${body}</tbody></table></div>`:'<div class="muted" style="padding:12px 2px">Tidak ada tenant yang mengembalikan hasil pemeriksaan.</div>'}`;
+}
+
+function renderDataIntegrityTenantDetails_(tenantIndex){
+ const host=$('diDetails'),tenant=DI_LAST_RESULT?.results?.[tenantIndex];
+ if(!host)return;
+ if(!tenant){host.innerHTML='<div class="muted">Pilih tombol Detail pada baris tenant untuk melihat rincian pemeriksaan.</div>';return;}
+ const checks=Array.isArray(tenant.checks)?tenant.checks:[];
+ host.innerHTML=`<div class="toolbar" style="justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+  <div><b>${esc(tenant.tenantName||tenant.tenantCode||'Toko/Apotek')}</b> <span class="muted">(${esc(tenant.tenantCode||'—')})</span><div class="muted" style="margin-top:4px">Rincian pemeriksaan untuk tenant ini saja · ${checks.length.toLocaleString('id-ID')} pemeriksaan</div></div>
+  ${diStatus_(tenant.status)}
+ </div>
+ <div class="table-wrap"><table class="table"><thead><tr><th>Nama Pemeriksaan</th><th>Status</th><th>Ringkasan Hasil</th><th>Waktu Pemeriksaan</th><th>Aksi</th></tr></thead><tbody>
+ ${checks.map((x,i)=>`<tr><td style="min-width:180px">${esc(x.name||'—')}</td><td>${diStatus_(x.status)}</td><td style="white-space:normal;min-width:220px">${esc(x.summary||'—')}</td><td style="white-space:nowrap">${esc(x.checkedAt||'—')}</td><td><button class="btn sm ${DI_OPEN_CHECK_INDEX===i?'primary':''}" type="button" aria-expanded="${DI_OPEN_CHECK_INDEX===i?'true':'false'}" onclick="diToggleCheckDetails_(${tenantIndex},${i})">${DI_OPEN_CHECK_INDEX===i?'Tutup':'Detail'}</button></td></tr>
+ ${DI_OPEN_CHECK_INDEX===i?`<tr class="di-check-detail-row"><td colspan="5"><div style="padding:12px;background:var(--surface-soft,#f7f9fc);border:1px solid var(--line);border-radius:8px"><div style="font-weight:700;margin-bottom:9px">Detail Pemeriksaan: ${esc(x.name||'Pemeriksaan')} · ${diStatus_(x.status)}</div>${diDetailTable_(x.details||{})}</div></td></tr>`:''}`).join('')}
+ ${checks.length?'':'<tr><td colspan="5" class="muted" style="text-align:center;padding:20px">Tidak ada rincian pemeriksaan.</td></tr>'}
+ </tbody></table></div>`;
+}
+
+function renderDataIntegrityResult_(r){
+ DI_LAST_RESULT=r;DI_OPEN_TENANT_INDEX=-1;DI_OPEN_CHECK_INDEX=-1;const c=r.counts||{};
+ $('diSummary').innerHTML=[['Toko/Apotek Diperiksa',r.tenantCount||0],['Lulus (PASS)',c.PASS||0],['Perlu Perhatian (WARNING)',c.WARNING||0],['Gagal (FAIL)',c.FAIL||0]].map(x=>`<div class="card"><div class="muted">${x[0]}</div><div class="metric">${Number(x[1]||0).toLocaleString('id-ID')}</div></div>`).join('');
+ const meta=$('diRunMeta');if(meta)meta.innerHTML=diStatus_(r.status)+` · Durasi ${Number(r.durationMs||0).toLocaleString('id-ID')} ms · Selesai ${esc(r.finishedAt||'—')}`;
+ $('diTenantTable').innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Nama Toko/Apotek</th><th>Kode Tenant</th><th>Status Integritas</th><th>Jumlah Pemeriksaan</th><th>Jumlah Temuan</th><th>Aksi</th></tr></thead><tbody>${(r.results||[]).map((t,i)=>`<tr><td style="min-width:170px">${esc(t.tenantName||'—')}</td><td>${esc(t.tenantCode||'—')}</td><td>${diStatus_(t.status)}</td><td>${(t.checks||[]).length.toLocaleString('id-ID')}</td><td>${(t.checks||[]).filter(x=>String(x.status||'').toUpperCase()!=='PASS').length.toLocaleString('id-ID')}</td><td><button class="btn sm" type="button" data-di-tenant-detail="${i}" aria-expanded="false" onclick="diToggleTenantDetails_(${i})">Detail</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted" style="text-align:center;padding:20px">Tidak ada tenant yang diperiksa.</td></tr>'}</tbody></table></div>`;
+ $('diDetails').innerHTML='<div class="muted" style="padding:16px;text-align:center">Klik tombol <b>Detail</b> pada baris tenant untuk menampilkan tabel rincian pemeriksaannya.</div>';
+}
+</script>

@@ -1,0 +1,14 @@
+{
+  "package": "APOTEK SMART POS — Google Apps Script",
+  "package_type": "gas-project",
+  "release_ready": true,
+  "frontend_html_count": 33,
+  "backend_gs_files": [
+    "Code.gs"
+  ],
+  "has_appsscript_json": true,
+  "source_frontend": "dist/gas/",
+  "source_backend": "deploy-assets/gas/",
+  "missing_requirements": [],
+  "warning": null
+}

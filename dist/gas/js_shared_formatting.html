@@ -1,0 +1,41 @@
+<!-- Stage 3 shared helper module; classic global scope intentionally preserved. -->
+<script>
+function formatTableDate(v){if(v===null||v===undefined||v==='')return '';const s=String(v).trim();const m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');const d=new Date(s);if(!Number.isNaN(d.getTime())&&/[T ]/.test(s))return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return s}
+
+function formatSummaryPeriodDate(v){if(v===null||v===undefined||v==='')return '';const s=String(v).trim();let y,m,d;const hit=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(hit){y=Number(hit[1]);m=Number(hit[2]);d=Number(hit[3]);}else{const dt=new Date(s);if(Number.isNaN(dt.getTime()))return s;y=dt.getFullYear();m=dt.getMonth()+1;d=dt.getDate();}const months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];if(m<1||m>12||d<1||d>31)return s;return String(d).padStart(2,'0')+' '+months[m-1]+' '+y;}
+
+function formatSummaryPeriod(from,to){if(from&&to)return `${formatSummaryPeriodDate(from)} s.d ${formatSummaryPeriodDate(to)}`;if(from)return `Mulai ${formatSummaryPeriodDate(from)}`;if(to)return `Sampai ${formatSummaryPeriodDate(to)}`;return 'Seluruh Periode';}
+
+function money(x){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(x)||0)}
+
+function dateInput(){return new Date().toISOString().slice(0,10)}
+
+function normalizeSearch(x){return String(x??'').toLowerCase().trim();}
+
+function formatLicenseDate(value){
+ const s=String(value??'').trim();if(!s)return '';
+ const m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T].*)?$/);
+ if(m)return `${m[3].padStart(2,'0')}-${m[2].padStart(2,'0')}-${m[1]}`;
+ const d=new Date(s);if(Number.isNaN(d.getTime()))return s;
+ return new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'2-digit',year:'numeric'}).format(d);
+}
+
+function normalizePODate_(value){
+ if(!value)return '';
+ const s=String(value);
+ if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
+ const d=new Date(s);if(!isNaN(d.getTime()))return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+ const m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+ return '';
+}
+
+function reportPreviewCurrency(v){return 'Rp '+Number(v||0).toLocaleString('id-ID',{maximumFractionDigits:0})}
+
+function reportPreviewDateOnly(value){
+ if(value===null||value===undefined||value==='')return value;
+ const raw=String(value).trim();
+ const iso=raw.match(/^(\d{4}-\d{2}-\d{2})/);if(iso)return iso[1];
+ const localized=raw.match(/^(\d{1,2}[\/-]\d{1,2}[\/-]\d{4})/);if(localized)return localized[1];
+ return raw.split(/[T ]/)[0]||raw;
+}
+</script>

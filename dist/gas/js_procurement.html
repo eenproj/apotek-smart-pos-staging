@@ -1,0 +1,100 @@
+<!-- Stage 6 inert feature payload: procurement -->
+<script type="text/plain" data-apotek-feature="procurement">
+function renderRencana(){
+ $('view').innerHTML=`<div class="card"><h3>Tambah Rencana Pembelian</h3><div class="form-grid"><div><label>Tanggal</label><input id="rTanggal" type="date" value="${dateInput()}"></div><div><label>Produk</label>${commonProductSelect('rProduk')}</div><div><label>Supplier</label>${commonSupplierSelect('rSupplier')}</div><div><label>Kuantitas Rencana</label><input id="rQty" type="number" min="1"></div><div><label>Sisa Stok Saat Ini</label><input id="rSisa" type="number" value="0" readonly></div><div><label>Harga Beli</label><input id="rHarga" type="number" value="0"></div><div class="full"><div class="muted">Sisa stok dihitung otomatis dari stok aktual pada Daftar Produk.</div></div><div class="full">${formButton('Simpan Rencana','saveRencana()')}</div></div></div><div id="rencanaFilter"></div><div class="section" id="rencanaList"></div>`;
+ $('rProduk').addEventListener('change',syncRencanaProduct);$('rSupplier').disabled=false;
+ $('rencanaFilter').innerHTML=txFilterBar('rencana');loadTx('plan','rencanaList',['Tanggal','ProdukID','SupplierID','Qty','SisaStok','HargaBeli','Status'],'rencana');
+}
+
+async function renderPesananPembelian(){
+ $('view').innerHTML=`<div class="card">
+   <div class="po-tabs" role="tablist" aria-label="Navigasi Pesanan Pembelian">
+     <button id="poTabCreate" class="po-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="poCreateTab" onclick="switchPOTab('create')">
+       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+       <span>Buat Pesanan</span>
+     </button>
+     <button id="poTabHistory" class="po-tab" type="button" role="tab" aria-selected="false" aria-controls="poHistoryTab" onclick="switchPOTab('history')">
+       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+       <span>Riwayat Pesanan</span>
+     </button>
+   </div>
+   <div id="poCreateTab">
+     <div class="toolbar" style="align-items:center">
+       <div><h3 style="margin:0">Pembuatan Pesanan Pembelian</h3><div class="muted">Pilih produk dari Rencana Pembelian, atau buat pesanan langsung melalui kolom Aksi. Sistem mengelompokkan produk terpilih berdasarkan supplier.</div></div>
+     </div>
+     <div class="card" style="padding:14px;margin-top:14px;margin-bottom:12px">
+       <div class="toolbar po-plan-filter-row" style="align-items:end;gap:10px;flex-wrap:nowrap">
+         <div style="min-width:220px;flex:2"><label>Cari Produk / Kode</label><input id="poPlanSearch" placeholder="Nama produk, kode, supplier..." oninput="debounceTask('po-plan-filter',applyPOPlanFilters,300)"></div>
+         <div style="min-width:145px;flex:1"><label>Dari Tanggal</label><input id="poPlanFrom" type="date" onchange="debounceTask('po-plan-filter',applyPOPlanFilters,120)"></div>
+         <div style="min-width:145px;flex:1"><label>Sampai Tanggal</label><input id="poPlanTo" type="date" onchange="debounceTask('po-plan-filter',applyPOPlanFilters,120)"></div>
+         <div style="display:flex;align-items:end;gap:8px;flex:0 0 auto"><button class="btn primary" onclick="applyPOPlanFilters()" title="Terapkan Filter" aria-label="Terapkan Filter" type="button">🔍</button><button class="btn" onclick="resetPOPlanFilters()" title="Reset" aria-label="Reset" type="button">↺</button></div>
+       </div>
+     </div>
+     <div id="poPlanCount" class="muted" style="margin-bottom:8px"></div>
+     <div id="poPlanList" style="margin-top:14px"><div class="muted">Memuat Rencana Pembelian...</div></div>
+   </div>
+   <div id="poHistoryTab" class="hidden">
+     <div class="toolbar" style="align-items:center;margin-bottom:12px"><div><h3 style="margin:0">Riwayat Pesanan Pembelian</h3><div class="muted">Daftar seluruh pesanan pembelian dalam bentuk tabel.</div></div></div>
+     <div class="card" style="padding:14px;margin-bottom:14px;overflow-x:auto">
+       <div class="po-history-filter-row">
+         <div style="flex:2;min-width:230px"><label>Cari Pesanan / Supplier / Produk</label><input id="poHistSearch" placeholder="Nomor pesanan, supplier, produk..." oninput="debounceTask('po-history-filter',applyPOHistoryFilters,300)"></div>
+         <div style="flex:1;min-width:135px"><label>Status</label><select id="poHistStatus" onchange="debounceTask('po-history-filter',applyPOHistoryFilters,120)"><option value="">Semua Status</option><option value="DIPESAN">DIPESAN</option><option value="SELESAI">SELESAI</option><option value="POSTED">Posted (Masuk Stok)</option><option value="DIBATALKAN">DIBATALKAN</option></select></div>
+         <div style="flex:1;min-width:135px"><label>Dari Tanggal</label><input id="poHistFrom" type="date" onchange="debounceTask('po-history-filter',applyPOHistoryFilters,120)"></div>
+         <div style="flex:1;min-width:135px"><label>Sampai Tanggal</label><input id="poHistTo" type="date" onchange="debounceTask('po-history-filter',applyPOHistoryFilters,120)"></div>
+         <div style="display:flex;align-items:end;gap:8px;flex:0 0 auto"><button class="btn primary" onclick="applyPOHistoryFilters()" title="Terapkan Filter" aria-label="Terapkan Filter" type="button">🔍</button><button class="btn" onclick="resetPOHistoryFilters()" title="Reset" aria-label="Reset" type="button">↺</button></div>
+       </div>
+     </div>
+     <div id="poHistoryCount" class="muted" style="margin-bottom:8px"></div>
+     <div id="poHistory" style="margin-top:14px"><div class="muted">Memuat...</div></div>
+   </div>
+ </div>`;
+ PO_SELECTED=new Set();
+ switchPOTab('create');
+ try{PO_PLAN_OPTIONS=await call('getPurchasePlanOptions',TOKEN);renderPOPlans();}catch(e){$('poPlanList').innerHTML='<div class="error">Gagal memuat rencana: '+esc(e.message||e)+'</div>';}
+ try{const a=await call('getPurchaseOrderOptions',TOKEN);renderPOHistory(a||[]);}catch(e){$('poHistory').innerHTML='<div class="error">Gagal memuat pesanan: '+esc(e.message||e)+'</div>';}
+}
+
+function renderPOPlans(){
+ applyPOPlanFilters();
+}
+
+function renderPOHistory(rows){
+ PO_HISTORY_ROWS=Array.isArray(rows)?rows:[];
+ applyPOHistoryFilters();
+}
+
+async function renderPembelian(){
+ $('view').innerHTML=`<div class="card"><h3>Faktur Pembelian Multi-Item</h3><div class="form-grid"><div><label>Tanggal</label><input id="bTanggal" type="date" value="${dateInput()}"></div><div><label>No. Faktur</label><input id="bFaktur"></div><div><label>No. Surat Pesanan</label><select id="bNoPesanan"><option value="">Memuat riwayat pesanan...</option></select></div><div class="full"><label>Cari Produk / Barcode dari Surat Pesanan</label><select id="bProdukPlan" disabled><option value="">Pilih No. Surat Pesanan terlebih dahulu</option></select></div><div><label>Supplier dari Surat Pesanan</label><input id="bSupplierNama" readonly><input id="bSupplier" type="hidden"></div><div><label>No. Batch/Lot</label><input id="bBatch"></div><div><label>Kuantitas</label><input id="bQty" type="number" min="1" value="1"></div><div><label>Expired</label><input id="bExp" type="date"></div><div><label>Detail Lokasi Batch</label><input id="bLokasiDetail" placeholder="Contoh: Baris 2, Kotak B"></div><div><label>Harga Beli</label><input id="bHarga" type="number"></div><div class="full"><div id="bPlanInfo" class="muted"></div></div><div class="full">${formButton('+ Tambah Item','addPurchaseItem()')}</div></div><div id="purchaseCart"></div><br>${formButton('POSTING FAKTUR','savePembelianMulti()')}</div><div id="pembelianFilter"></div><div class="section" id="bList"></div>`;
+ $('pembelianFilter').innerHTML=txFilterBar('pembelian');loadTx('purchase','bList',['Tanggal','NoFaktur','ProdukID','SupplierID','NoBatch','Qty','Expired','HargaBeli','Total'],'pembelian');renderPurchaseCart();
+ try{const r=await Promise.all([call('getPurchaseInvoicePlanOptions',TOKEN),call('getPurchaseOrderOptions',TOKEN)]);PURCHASE_PLAN_OPTIONS=r[0]||[];PURCHASE_ORDER_OPTIONS=r[1]||[];fillPurchaseOrderSelect('bNoPesanan',PURCHASE_ORDER_OPTIONS,'syncPurchaseOrderForInvoice');}catch(e){$('bNoPesanan').innerHTML='<option value="">Gagal memuat riwayat pesanan</option>';customAlert(e.message)}
+}
+
+function renderPurchaseCart(){$('purchaseCart').innerHTML=table(['Produk','Supplier','Batch','Qty','Expired','Lokasi Batch','Harga Beli','Total','Aksi'],PURCHASE_CART.map((x,i)=>`<tr><td>${esc(x.NamaProduk)}</td><td>${esc(x.SupplierNama||'')}</td><td>${esc(x.NoBatch)}</td><td>${x.Qty}</td><td>${x.Expired}</td><td>${esc(x.LokasiDetail||'Belum ditentukan')}</td><td>${money(x.HargaBeli)}</td><td>${money(x.Qty*x.HargaBeli)}</td><td><button class="btn sm danger" onclick="PURCHASE_CART.splice(${i},1);renderPurchaseCart()" title="Hapus" aria-label="Hapus" type="button">🗑️</button></td></tr>`))}
+
+async function renderReturBeli(){
+ RETURN_PURCHASE_CART=[];
+ $('view').innerHTML=`<div class="card"><h3>Retur Pembelian</h3><div class="form-grid">
+ <div><label>Tanggal Retur</label><input id="rbTanggal" type="date" value="${dateInput()}"></div>
+ <div><label>No. Retur</label><input id="rbNoRetur" placeholder="Otomatis jika dikosongkan"></div>
+ <div><label>Nomor Faktur Pembelian</label><select id="rbNoFaktur"><option value="">Memuat Faktur Pembelian...</option></select></div>
+ <div class="full"><label>Cari Produk / Barcode dari Faktur</label><select id="rbProdukInvoice" disabled><option value="">Pilih Nomor Faktur terlebih dahulu</option></select></div>
+ <div><label>Supplier</label><input id="rbSupplierNama" readonly><input id="rbSupplier" type="hidden"></div>
+ <div><label>Batch dari Faktur</label><select id="rbBatch"><option value="">Pilih produk</option></select></div>
+ <div><label>Qty Retur</label><input id="rbQty" type="number" min="1"></div><div><label>Harga Beli</label><input id="rbHarga" type="number" min="0"></div>
+ <div class="full"><div id="rbInvoiceInfo" class="muted"></div></div><div class="full"><label>Alasan Retur</label><textarea id="rbAlasan"></textarea></div>
+ <div class="full">${formButton('+ Tambah Item','addReturnPurchaseItem()')}</div></div><div id="rbCart"></div><br>${formButton('POSTING RETUR','saveReturBeliMulti()')}</div>
+ <div id="returBeliFilter"></div><div class="section" id="rbList"></div>`;
+ $('returBeliFilter').innerHTML=txFilterBar('returBeli');
+ await loadTx('purchaseReturn','rbList',['NoRetur','Tanggal','NoFaktur','ProdukID','SupplierID','NoBatch','Qty','Expired','HargaBeli','Total','Alasan'],'returBeli');
+ renderPurchaseReturnCart();
+ try{
+   PURCHASE_INVOICE_OPTIONS=await call('getPurchaseInvoiceOptions',TOKEN)||[];
+   const grouped={};PURCHASE_INVOICE_OPTIONS.forEach(x=>{if(!x.NoFaktur)return;(grouped[x.NoFaktur]||(grouped[x.NoFaktur]={NoFaktur:x.NoFaktur,Tanggal:x.Tanggal,SupplierID:x.SupplierID,SupplierNama:x.SupplierNama,items:[]})).items.push(x)});
+   window._rbInvoiceGroups=grouped;
+   $('rbNoFaktur').innerHTML='<option value="">Pilih Nomor Faktur</option>'+Object.values(grouped).map(g=>`<option value="${esc(g.NoFaktur)}">${esc(g.NoFaktur)} — ${esc(g.SupplierNama)} — ${esc(g.Tanggal)}</option>`).join('');
+   $('rbNoFaktur').onchange=syncReturnInvoice;
+ }catch(e){$('rbNoFaktur').innerHTML='<option value="">Gagal memuat faktur</option>';customAlert(e.message)}
+}
+
+function renderPurchaseReturnCart(){$('rbCart').innerHTML=table(['Produk','Supplier','Batch','Qty','Harga','Subtotal','Alasan','Aksi'],RETURN_PURCHASE_CART.map((x,i)=>`<tr><td>${esc(x.NamaProduk)}</td><td>${esc(x.SupplierNama||'')}</td><td>${esc(x.NoBatch)}</td><td>${x.Qty}</td><td>${money(x.HargaBeli)}</td><td>${money(x.Qty*x.HargaBeli)}</td><td>${esc(x.Alasan)}</td><td><button class="btn sm danger" onclick="RETURN_PURCHASE_CART.splice(${i},1);renderPurchaseReturnCart()" title="Hapus" aria-label="Hapus" type="button">🗑️</button></td></tr>`))}
+</script>

@@ -1,0 +1,8 @@
+<!-- Stage 3 shared helper module; classic global scope intentionally preserved. -->
+<script>
+function esc(x){return String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+
+function apotekSvg(name,extra=''){const key=String(name||'').toLowerCase();return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="apotek-svg ${extra}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${APOTEK_ICON_PATHS[key]||APOTEK_ICON_PATHS.package}</svg>`;}
+
+function notifEscape(v){return esc(v==null?'':String(v))}
+</script>

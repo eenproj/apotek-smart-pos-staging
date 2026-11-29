@@ -1,0 +1,182 @@
+<!-- Runtime bootstrap & module lifecycle coordinator. Loaded after all feature modules. -->
+<script>
+let APP_INIT_PROMISE=null;
+
+function showSessionBootstrap(message='Memeriksa sesi aplikasi...',recovery=false){
+ const el=$('sessionBootstrap');if(!el)return;
+ el.classList.remove('hidden');
+ el.innerHTML=`<div class="session-bootstrap-card">
+  <span class="session-bootstrap-spinner" ${recovery?'style="display:none"':''}></span>
+  <strong>${esc(recovery?'Sesi belum dapat diverifikasi':message)}</strong>
+  <span>${esc(recovery?'Koneksi ke server sedang bermasalah. Sesi Anda tetap disimpan dan tidak dikeluarkan.':'Mohon tunggu sebentar.')}</span>
+  ${recovery?'<div class="session-recovery-actions"><button class="btn primary" type="button" onclick="retrySessionValidation()">Coba Lagi</button></div>':''}
+ </div>`;
+}
+
+async function retrySessionValidation(){
+ if(APP_INIT_PROMISE)return APP_INIT_PROMISE;
+ APP_INIT_PROMISE=init(true).finally(()=>{APP_INIT_PROMISE=null;});
+ return APP_INIT_PROMISE;
+}
+
+async function init(isRetry=false){
+ restoreBarcodeScannerSession_();
+ showSessionBootstrap(isRetry?'Menghubungkan kembali ke server...':'Memeriksa sesi aplikasi...');
+ if(APOTEK_PWA_MODE){
+  const bridgeStatus=window.ApotekApiBridgeStatus||null;
+  if(!window.ApotekApiBridge||typeof window.ApotekApiBridge.restoreSession!=="function"||!bridgeStatus||bridgeStatus.state!=="READY"){
+   const detail=bridgeStatus&&bridgeStatus.error?String(bridgeStatus.error.message||"Inisialisasi gagal"):(window.ApotekPwaAssetStatus?.bridge||"Bridge tidak tersedia");
+   console.error("[PWA] API Bridge belum siap; session bootstrap dihentikan.",{bridgeStatus,assetStatus:window.ApotekPwaAssetStatus||null});
+   const el=$('sessionBootstrap');if(el){el.classList.remove('hidden');el.innerHTML=`<div class="session-bootstrap-card"><strong>Koneksi aplikasi belum siap</strong><span>${esc('API Bridge gagal diinisialisasi: '+detail)}</span><div class="session-recovery-actions"><button class="btn primary" type="button" onclick="location.reload()">Muat Ulang Aplikasi</button></div></div>`;}
+   return false;
+  }
+  const rememberBox=$('loginRemember');if(rememberBox)rememberBox.checked=false;
+  // Restore the persisted rotating refresh credential before deciding that the
+  // user is unauthenticated. A page reload creates a new JS context, so the
+  // in-memory access token is expected to be empty at this point.
+  let restored=null;
+  try{
+   restored=await window.ApotekApiBridge.restoreSession();
+  }catch(e){
+   console.warn('[PWA] Pemulihan sesi tertunda:',e&&e.message||e);
+   showSessionBootstrap('',true);
+   return false;
+  }
+  if(!restored||restored.ok!==true){
+   TOKEN='';
+   showLoginScreen(restored?.message||'Silakan masuk untuk melanjutkan.');
+   return false;
+  }
+  setPwaSessionSentinel_();
+  if(!TOKEN){
+   showSessionBootstrap('',true);
+   return false;
+  }
+  USER=restored.user||window.ApotekApiBridge.getUser()||null;
+  ACTIVE_TENANT_CODE=String(restored.tenant?.code||USER?.tenantCode||localStorage.getItem('apotek_tenant_code')||'DEFAULT').trim().toUpperCase();
+  localStorage.setItem('apotek_tenant_code',ACTIVE_TENANT_CODE);
+  OFFLINE_MODE=false;
+  $('sessionBootstrap')?.classList.add('hidden');
+  // pwaRefreshV12 validates the underlying server session and tenant context;
+  // avoid an additional validateSession round trip after successful restoration.
+  await startApp();
+  recoverBarcodeSaveState_();
+  consumeScannerReturnPage_();
+  return true;
+ }
+ const savedToken=localStorage.getItem('apotek_token')||sessionStorage.getItem('apotek_token')||'';
+ const rememberBox=$('loginRemember');if(rememberBox)rememberBox.checked=!!localStorage.getItem('apotek_token');
+ TOKEN=savedToken;
+ if(TOKEN){try{const r=await call('validateSession',TOKEN);if(r&&r.ok){USER=r.user;OFFLINE_MODE=false;$('sessionBootstrap')?.classList.add('hidden');await startApp();recoverBarcodeSaveState_();consumeScannerReturnPage_();return true;}localStorage.removeItem('apotek_token');sessionStorage.removeItem('apotek_token');TOKEN='';showLoginScreen(r?.message||'Sesi telah berakhir. Silakan masuk kembali.');return false;}catch(e){OFFLINE_MODE=false;USER=null;showSessionBootstrap('',true);return false;}}
+ showLoginScreen();return false;
+}
+
+async function startApp(){
+  $('sessionBootstrap')?.classList.add('hidden');
+  LAST_ACTIVITY=Date.now();
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  const accountName=String(USER?.nama||USER?.Nama||USER?.username||'Pengguna');
+  const accountUsername=String(USER?.username||USER?.Username||'user');
+  const accountRole=String(USER?.role||USER?.Role||'KASIR').toUpperCase();
+  $('userInfo').textContent=accountName+(USER?.tenantCode?' · '+USER.tenantCode:'');
+  const dropdownName=document.getElementById('userDropdownName');
+  const dropdownUsername=document.getElementById('userDropdownUsername');
+  const dropdownRole=document.getElementById('userDropdownRole');
+  if(dropdownName)dropdownName.textContent=accountName;
+  if(dropdownUsername)dropdownUsername.textContent='@'+accountUsername.replace(/^@/,'');
+  if(dropdownRole)dropdownRole.textContent='Peran: '+accountRole;
+  const ownerAdminExempt=accountRole==='ADMIN' && !!USER?.isLicenseOwner;
+  if(ownerAdminExempt){
+    // Admin Pemilik Skrip boleh menggunakan aplikasi tanpa setup Profil Apotek.
+    APOTEK_PROFILE_COMPLETE=true;APOTEK_PROFILE_MISSING=[];
+  }else if(!OFFLINE_MODE){
+    try{
+      const profileStatus=await call('getApotekProfileStatus',TOKEN);
+      APOTEK_PROFILE_COMPLETE=!!profileStatus.complete;APOTEK_PROFILE_MISSING=profileStatus.missing||[];
+    }catch(e){throw new Error('Status Profil Apotek tidak dapat diverifikasi: '+(e.message||e));}
+    if(!APOTEK_PROFILE_COMPLETE){
+      applyAdminMenuVisibility();
+      if(accountRole==='ADMIN'){
+        $('title').textContent='Profil Apotek';$('view').innerHTML='<div class="card"><h3>Lengkapi Profil Apotek</h3><p class="muted">Profil apotek wajib dilengkapi sebelum aplikasi operasional dapat digunakan.</p></div>';
+        if(window.ApotekFeatureLoader)await window.ApotekFeatureLoader.loadForPage('profilApotek');
+        await renderProfilApotek();
+      }else{
+        $('title').textContent='Profil Apotek Belum Lengkap';
+        $('view').innerHTML='<div class="card" style="max-width:760px;margin:24px auto"><div style="display:flex;gap:14px;align-items:flex-start"><div style="font-size:28px">ⓘ</div><div><h3 style="margin:0 0 8px">Aplikasi Belum Dapat Digunakan</h3><p>Profil apotek belum lengkap. Silakan hubungi Admin agar melengkapi data pada menu Profil Apotek. Menu operasional akan tersedia setelah proses tersebut selesai.</p><p class="muted">Data yang masih perlu dilengkapi: '+esc(APOTEK_PROFILE_MISSING.join(', '))+'</p></div></div><div class="toolbar" style="justify-content:flex-end;margin-top:16px"><button class="btn" type="button" onclick="doLogout()">Keluar</button></div></div>';
+      }
+      return;
+    }
+  }else{APOTEK_PROFILE_COMPLETE=true;}
+  if(!OFFLINE_MODE){
+    try{const access=await call('getMyFeatureAccess',TOKEN);FEATURE_ACCESS={[access.role]:access.features};FEATURE_ACCESS_READY=true;}catch(e){FEATURE_ACCESS_READY=false;}
+  }else{FEATURE_ACCESS_READY=false;}
+  applyAdminMenuVisibility();
+  startSalesNotificationListener();
+  $('title').textContent=OFFLINE_MODE?'Kasir (Offline)':'Dashboard';
+  $('view').innerHTML='<div class="card"><h3>Memuat aplikasi...</h3><div class="muted">Menyiapkan data master.</div></div>';
+  try{
+    if(!OFFLINE_MODE){
+      const brandingTask=call('getApotekBranding',TOKEN).then(profile=>{APOTEK_PROFILE=profile;updateApotekBranding();}).catch(e=>console.warn('Identitas apotek tidak dapat dimuat',e));
+      await refreshData();void loadNotifications();void refreshSidebarBadges();page('dashboard');void brandingTask;
+      void syncOfflineSales(false);
+    }else{
+      if(!DATA)restoreOfflineMaster();
+      updateOfflineStatus();page('kasir');
+    }
+  }catch(e){
+    restoreOfflineMaster();OFFLINE_MODE=false;
+    $('view').innerHTML='<div class="card"><div class="error">Aplikasi tidak dapat memverifikasi lisensi atau memuat data dari server: '+esc(e.message||e)+'. Draft lokal tetap disimpan. Hubungkan internet lalu login kembali.</div><br><button class="btn primary" onclick="logout()">Kembali ke Login</button></div>';
+  }
+}
+
+window.retrySessionValidation = retrySessionValidation;
+
+const APOTEK_RUNTIME_REQUIRED = ['call','initSidebarGroups','page','renderKasir','customAlert','customConfirm','showToast','esc'];
+function inspectRuntimeDependencies_(){
+  const missing=APOTEK_RUNTIME_REQUIRED.filter(name=>typeof window[name]!=='function');
+  if(!window.ApotekFeatureLoader)missing.push('ApotekFeatureLoader');
+  return {ok:missing.length===0,missing,checkedAt:Date.now()};
+}
+function startRuntimeBootstrap_(){
+  if(window.__APOTEK_RUNTIME_STATE__?.started)return window.__APOTEK_RUNTIME_STATE__.promise||Promise.resolve(false);
+  const dependencyReport=inspectRuntimeDependencies_();
+  window.__APOTEK_RUNTIME_STATE__={started:false,status:dependencyReport.ok?'STARTING':'BLOCKED',dependencyReport,startedAt:Date.now(),promise:null};
+  if(!dependencyReport.ok){
+    console.error('[APOTEK_RUNTIME] Bootstrap dibatalkan: modul wajib belum tersedia.',dependencyReport);
+    const host=document.getElementById('sessionBootstrap');
+    if(host){host.classList.remove('hidden');host.innerHTML='<div class="session-bootstrap-card"><strong>Modul aplikasi belum siap</strong><span>Komponen aplikasi belum termuat lengkap. Muat ulang halaman dan periksa konfigurasi modul.</span><button class="btn primary" type="button">Muat Ulang Aplikasi</button></div>';
+    host.querySelector('button')?.addEventListener('click',()=>location.reload()); }
+    window.dispatchEvent(new CustomEvent('apotek:runtime-blocked',{detail:dependencyReport}));
+    return Promise.resolve(false);
+  }
+  window.__APOTEK_RUNTIME_STATE__.started=true;
+  try{
+    initSidebarGroups();
+    const promise=Promise.resolve().then(()=>init()).then(result=>{
+      window.__APOTEK_RUNTIME_STATE__.status=result===false?'WAITING_FOR_SESSION':'READY';
+      window.__APOTEK_RUNTIME_STATE__.completedAt=Date.now();
+      window.dispatchEvent(new CustomEvent('apotek:runtime-ready',{detail:{result,dependencyReport}}));
+      return result;
+    }).catch(error=>{
+      window.__APOTEK_RUNTIME_STATE__.status='FAILED';
+      window.__APOTEK_RUNTIME_STATE__.error=String(error?.message||error);
+      console.error('[APOTEK_RUNTIME] Bootstrap gagal:',error);
+      window.dispatchEvent(new CustomEvent('apotek:runtime-error',{detail:error}));
+      throw error;
+    });
+    window.__APOTEK_RUNTIME_STATE__.promise=promise;
+    return promise;
+  }catch(error){
+    window.__APOTEK_RUNTIME_STATE__.status='FAILED';
+    window.__APOTEK_RUNTIME_STATE__.error=String(error?.message||error);
+    console.error('[APOTEK_RUNTIME] Gagal memulai bootstrap:',error);
+    return Promise.reject(error);
+  }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startRuntimeBootstrap_,{once:true});
+else void startRuntimeBootstrap_();
+
+window.addEventListener('load',function(){
+  if(document.readyState==='complete' && TOKEN && USER)startSalesNotificationListener();
+});
+</script>
