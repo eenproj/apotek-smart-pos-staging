@@ -1,12 +1,12 @@
 {
   "stage": "M6 — Pre-Deployment Verification & Staging Release Gate",
-  "generated_at_utc": "2026-11-29T15:56:38Z",
+  "generated_at_utc": "2026-11-29T17:15:06Z",
   "summary": {
-    "passed": 5,
-    "failed": 2,
+    "passed": 7,
+    "failed": 0,
     "blocked": 1,
     "skipped": 0,
-    "static_predeploy_ready": false,
+    "static_predeploy_ready": true,
     "staging_verified": false,
     "production_release_ready": false
   },
@@ -20,8 +20,8 @@
   "checks": [
     {
       "name": "M5 regression gate",
-      "status": "FAIL",
-      "detail": "M5 not clear: summary={'passed': 9, 'failed': 0, 'blocked': 0, 'skipped': 4, 'quality_score': 100.0, 'regression_suite_passed': True, 'release_ready': False}",
+      "status": "PASS",
+      "detail": "M5 release_ready=true; score=100.0",
       "critical": true
     },
     {
@@ -39,7 +39,7 @@
     {
       "name": "PWA entry and runtime assets",
       "status": "PASS",
-      "detail": "bundle=1131954 bytes; bridge/config present; configured GAS URL is HTTPS",
+      "detail": "bundle=1118131 bytes; bridge/config present; configured GAS URL is HTTPS",
       "critical": true
     },
     {
@@ -50,8 +50,8 @@
     },
     {
       "name": "Staging PWA HTTP probe",
-      "status": "FAIL",
-      "detail": "HTTP Error 404: Not Found",
+      "status": "PASS",
+      "detail": "HTTP 200; final host=eenproj.github.io; content-type=text/html; charset=utf-8; GET only",
       "critical": true
     },
     {
