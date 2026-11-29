@@ -1,0 +1,35 @@
+APOTEK SMART POS — PERFORMANCE DIAGNOSTICS (STAGE 8)
+
+Buka Developer Tools > Console setelah aplikasi selesai login.
+
+1. Lihat profil adaptif perangkat/koneksi:
+   ApotekPerformanceMonitor.profile()
+
+2. Ambil snapshot seluruh metrik yang tersedia:
+   const report = ApotekPerformanceMonitor.snapshot();
+   console.table(report.metrics);
+   console.table(report.resources);
+   report.navigation;
+   report.paint;
+   report.lifecycle;
+   report.loader;
+
+3. Filter navigasi menu:
+   console.table(report.metrics.filter(x => x.type === 'navigation-end'))
+
+4. Filter pemuatan modul dan aset:
+   console.table(report.metrics.filter(x => x.type === 'module-load' || x.type === 'asset-load'))
+
+5. Periksa long task (jika browser mendukung):
+   console.table(report.metrics.filter(x => x.type === 'long-task'))
+
+6. Kosongkan buffer metrik lokal:
+   ApotekPerformanceMonitor.clear()
+
+CATATAN
+- Metrik bersifat lokal dan hanya hidup di memori tab saat ini.
+- Snapshot dapat berisi nama path resource; query string dan hash URL dibuang.
+- Tidak ada pengiriman otomatis ke server.
+- Navigation Timing/PerformanceObserver/memory API bergantung dukungan browser.
+- Ambil snapshot setelah menjalankan alur yang ingin dievaluasi, misalnya buka Dashboard, Produk, Pembelian, atau ekspor Excel.
+- Jangan membandingkan hasil dari perangkat/kondisi jaringan berbeda tanpa mencatat profilnya.

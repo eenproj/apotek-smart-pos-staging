@@ -1,0 +1,148 @@
+<!-- Stage 6 inert feature payload: profile_settings -->
+<script type="text/plain" data-apotek-feature="profile_settings">
+async function renderProfilApotek(){
+ try{
+  const p=await call('getApotekProfile',TOKEN);
+  $('view').innerHTML=`<style>
+  .profile-toolbar{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;max-width:100%;margin:14px 0 18px;padding:5px;border:1px solid var(--line,#e6eaf2);border-radius:13px;background:var(--bg,#f4f7fb);box-shadow:inset 0 1px 2px rgba(15,23,42,.035)}
+  .profile-tab{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:10px 16px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted,#667085);font:inherit;font-size:13px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+  .profile-tab:hover:not(.active){color:var(--text,#172033);background:color-mix(in srgb,var(--card,#fff) 78%,transparent)}
+  .profile-tab.active{background:var(--primary,#4f46e5);border-color:var(--primary,#4f46e5);color:#fff;box-shadow:0 3px 9px color-mix(in srgb,var(--primary,#4f46e5) 22%,transparent)}
+  .profile-tab .apotek-svg{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .profile-tab:focus-visible{outline:3px solid color-mix(in srgb,var(--primary,#4f46e5) 28%,transparent);outline-offset:2px}
+  .profile-panel{display:none;min-width:0}
+  .profile-panel.active{display:block}
+  .profile-panel-title{margin:0 0 14px;font-size:16px;font-weight:750}
+  .required-star{color:#dc2626;font-weight:800;margin-left:2px}.optional-note{color:var(--muted,#64748b);font-size:11px;font-weight:500;margin-left:4px}
+  .profile-save-row{display:flex;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--border,#e2e8f0)}
+  @media(max-width:760px){.profile-toolbar{display:grid;grid-template-columns:1fr;width:100%;box-sizing:border-box;gap:4px}.profile-tab{justify-content:flex-start;width:100%;white-space:normal;text-align:left}.profile-save-row .btn{width:100%}}
+  @media(prefers-reduced-motion:reduce){.profile-tab{transition:none}}
+  </style>
+  <div class="card">
+   <div class="toolbar"><div><h3 style="margin:0">Profil Apotek</h3><div class="muted">Kelola informasi, perizinan, dan data Apoteker Penanggung Jawab. Data profil digunakan pada laporan dan terintegrasi ke Surat Pesanan. (*) Wajib diisi.</div></div></div>
+   <div class="profile-toolbar" role="tablist" aria-label="Bagian Profil Apotek">
+    <button type="button" class="profile-tab active" id="profileTabBasic" role="tab" aria-selected="true" aria-controls="profilePanelBasic" onclick="switchProfilApotekTab('basic')">${apotekSvg('building')}<span>Informasi Dasar</span></button>
+    <button type="button" class="profile-tab" id="profileTabLicense" role="tab" aria-selected="false" aria-controls="profilePanelLicense" onclick="switchProfilApotekTab('license')">${apotekSvg('file-check')}<span>Perizinan Apotek</span></button>
+    <button type="button" class="profile-tab" id="profileTabPharmacist" role="tab" aria-selected="false" aria-controls="profilePanelPharmacist" onclick="switchProfilApotekTab('pharmacist')">${apotekSvg('user-round')}<span>Apoteker Penanggung Jawab</span></button>
+   </div>
+   <section class="profile-panel active" id="profilePanelBasic" role="tabpanel" aria-labelledby="profileTabBasic">
+    <h4 class="profile-panel-title">Informasi Dasar Apotek</h4>
+    <div class="form-grid">
+     <div><label>Nama Apotek <span class="required-star">*</span></label><input id="paNama" value="${esc(p.namaApotek||'')}"></div>
+     <div><label>Provinsi <span class="required-star">*</span></label><input id="paProv" value="${esc(p.provinsi||'')}"></div>
+     <div><label>Kabupaten <span class="required-star">*</span></label><input id="paKab" value="${esc(p.kabupaten||'')}"></div>
+     <div><label>Kecamatan <span class="required-star">*</span></label><input id="paKec" value="${esc(p.kecamatan||'')}"></div>
+     <div><label>Kelurahan <span class="required-star">*</span></label><input id="paKel" value="${esc(p.kelurahan||'')}"></div>
+     <div class="full"><label>Alamat <span class="required-star">*</span></label><textarea id="paAlamat">${esc(p.alamat||'')}</textarea></div>
+     <div><label>Logo Apotek</label><input id="paLogo" type="file" accept="image/png,image/jpeg,image/webp"></div>
+     <div>${p.logoData?`<label>Logo Saat Ini</label><img id="paLogoPreview" src="${p.logoData}" style="max-height:100px;max-width:220px;border:1px solid #ddd;border-radius:8px;padding:6px;background:#fff">`:'<div class="muted" style="margin-top:30px">Belum ada logo.</div>'}</div>
+    </div>
+   </section>
+   <section class="profile-panel" id="profilePanelLicense" role="tabpanel" aria-labelledby="profileTabLicense" hidden>
+    <h4 class="profile-panel-title">Perizinan Apotek</h4>
+    <div class="form-grid"><div><label>Nomor Surat Izin Apotek (SIA) <span class="optional-note">(Opsional)</span></label><input id="paSIA" value="${esc(p.nomorSIA||'')}"></div><div><label>Masa Berlaku Izin <span class="optional-note">(Opsional)</span></label><input id="paSIAExp" type="date" value="${esc(p.masaBerlakuSIA||'')}"></div></div>
+   </section>
+   <section class="profile-panel" id="profilePanelPharmacist" role="tabpanel" aria-labelledby="profileTabPharmacist" hidden>
+    <h4 class="profile-panel-title">Apoteker Penanggung Jawab</h4>
+    <div class="form-grid"><div><label>Nama Apoteker <span class="required-star">*</span></label><input id="paApt" value="${esc(p.apotekerNama||'')}"></div><div><label>No. Handphone <span class="optional-note">(Opsional)</span></label><input id="paHP" value="${esc(p.apotekerHP||'')}"></div><div><label>Alamat Email <span class="optional-note">(Opsional)</span></label><input id="paEmail" type="email" value="${esc(p.apotekerEmail||'')}"></div><div><label>No. SIPA <span class="required-star">*</span></label><input id="paSIPA" value="${esc(p.nomorSIPA||'')}"></div></div>
+   </section>
+   <div class="profile-save-row"><button class="btn primary" onclick="saveProfilApotek()" title="Simpan Profil Apotek" aria-label="Simpan Profil Apotek" type="button">${apotekSvg('save')} Simpan Profil Apotek</button></div>
+  </div>`;
+  $('paLogo').onchange=()=>{const f=$('paLogo').files[0];if(!f)return;if(f.size>2*1024*1024)return customAlert('Ukuran logo maksimal 2 MB.');const r=new FileReader();r.onload=e=>{let im=document.getElementById('paLogoPreview');if(!im){im=document.createElement('img');im.id='paLogoPreview';im.style.cssText='max-height:100px;max-width:220px;border:1px solid #ddd;border-radius:8px;padding:6px;background:#fff';$('paLogo').parentElement.nextElementSibling.innerHTML='<label>Preview Logo</label>';$('paLogo').parentElement.nextElementSibling.appendChild(im)}im.src=e.target.result};r.readAsDataURL(f)};
+ }catch(e){$('view').innerHTML='<div class="card"><div class="error">Gagal memuat Profil Apotek: '+esc(e.message||e)+'</div></div>'}
+}
+
+async function renderPengaturan(){try{const c=await call('getConfig',TOKEN);$('view').innerHTML=`<div class="card"><div class="toolbar"><h3 style="margin:0">Konfigurasi Pajak &amp; Diskon</h3></div><div class="form-grid"><div><label>Pajak Default (%)</label><input id="cfgTax" type="number" min="0" max="100" step="0.01" value="${Number(c.taxPercent||0)}"></div><div><label>Diskon Default (%)</label><input id="cfgDisc" type="number" min="0" max="100" step="0.01" value="${Number(c.defaultDiscount||0)}"></div><div class="full">${formButton('Simpan','savePengaturan()')}</div></div></div>`}catch(e){$('view').innerHTML='<div class="error">'+esc(e.message)+'</div>'}}
+
+function renderBackupRestore(){
+ if(String(USER?.role||'').toUpperCase()!=='ADMIN'){
+  $('view').innerHTML='<div class="card"><h3>💾 Backup &amp; Restore</h3><div class="error">Halaman ini hanya tersedia untuk Admin.</div></div>';return;
+ }
+ $('view').innerHTML=`<div style="margin-bottom:16px"><h2 style="margin:0 0 6px;font-size:22px;font-weight:800">💾 Backup &amp; Restore</h2><p class="muted" style="margin:0">Kelola pencadangan dan pemulihan seluruh data aplikasi Apotek. Halaman ini berada di grup LAPORAN &amp; KONFIGURASI dan hanya dapat digunakan oleh Admin.</p></div>
+ <style>.backup-actions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}.backup-actions-grid>.card{margin:0;min-width:0;height:100%}.backup-action-content{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:14px}.backup-action-content .muted{margin:0}.backup-restore-card{border:1px solid #e3b341}.backup-restore-card input[type=file]{max-width:100%}@media(max-width:760px){.backup-actions-grid{grid-template-columns:minmax(0,1fr)}} </style>
+ 
+
+<style id="data-archive-controls-inline">
+.data-archive-control-row{
+  display:flex;align-items:flex-end;gap:14px;flex-wrap:nowrap;
+  margin-top:12px;width:100%;
+}
+.data-archive-retention-control{
+  display:flex;flex-direction:column;gap:6px;flex:0 1 230px;min-width:180px;
+}
+.data-archive-retention-control label{margin:0}
+.data-archive-retention-control select{width:100%;min-height:40px}
+.data-archive-control-row .data-archive-switch{
+  flex:0 0 auto;align-self:flex-end;min-height:60px;margin:0;
+  /* Sejajarkan pusat slider dengan kotak input/select, bukan dengan label di atasnya. */
+  position:relative;top:13px;
+}
+.data-archive-control-actions{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  flex:1 1 auto;min-width:0;flex-wrap:nowrap;
+}
+.data-archive-control-actions .btn{
+  flex:0 0 auto;min-height:40px;white-space:nowrap;
+}
+@media(max-width:1050px){
+  .data-archive-control-row{flex-wrap:wrap;align-items:center}
+  .data-archive-control-actions{flex:1 1 100%;justify-content:flex-start}
+}
+@media(max-width:560px){
+  .data-archive-retention-control{flex:1 1 100%;min-width:0}
+  .data-archive-control-row .data-archive-switch{align-self:flex-start;top:0}
+  .data-archive-control-actions{flex-direction:column;align-items:stretch}
+  .data-archive-control-actions .btn{width:100%}
+}
+</style>
+
+<style id="data-archive-slider-switch">
+.data-archive-switch{
+  display:inline-flex;align-items:center;gap:12px;margin:0;padding:8px 12px;
+  border:0px solid var(--border,#e2e8f0);border-radius:14px;
+  background:var(--surface,#fff);cursor:pointer;user-select:none;
+  min-height:64px;transition:border-color .2s ease,background .2s ease;
+}
+.data-archive-switch:hover{border-color:var(--primary,#2563eb)}
+.data-archive-switch input{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+.data-archive-switch-track{
+  position:relative;display:inline-flex;align-items:center;flex:0 0 auto;
+  width:60px;height:30px;border-radius:999px;background:#cbd5e1;
+  box-shadow:inset 0 2px 5px rgba(15,23,42,.16);
+  transition:background .22s ease,box-shadow .22s ease;
+}
+.data-archive-switch-thumb{
+  position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 5px rgba(15,23,42,.24);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1);
+}
+.data-archive-switch input:checked + .data-archive-switch-track{
+  background:#16a34a;box-shadow:inset 0 2px 5px rgba(0,80,35,.22);
+}
+.data-archive-switch input:checked + .data-archive-switch-track .data-archive-switch-thumb{
+  transform:translateX(30px);
+}
+.data-archive-switch input:focus-visible + .data-archive-switch-track{
+  outline:3px solid rgba(37,99,235,.28);outline-offset:3px;
+}
+.data-archive-switch-copy{display:flex;flex-direction:column;gap:2px;line-height:1.25}
+.data-archive-switch-copy strong{font-size:13px;color:var(--text,#0f172a)}
+.data-archive-switch-copy small{font-size:12px;color:var(--muted,#64748b)}
+.data-archive-switch:has(input:checked) .data-archive-switch-copy strong{color:#16a34a}
+@media(prefers-reduced-motion:reduce){
+  .data-archive-switch-track,.data-archive-switch-thumb,.data-archive-switch{transition:none}
+}
+</style>
+
+<div class="backup-actions-grid">
+ <div class="card"><div class="toolbar" style="align-items:center;gap:12px"><div><h3 style="margin:0">⬇️ Unduh Cadangan Lengkap</h3><div class="muted" style="margin-top:6px">Unduh seluruh data inventaris, batch stok, master data, pembelian, penjualan, retur, stok opname, kartu stok, rencana/pesanan pembelian, pengaturan, dan log aktivitas sebagai berkas JSON.</div></div></div><div class="backup-action-content"><button id="downloadFullBackupBtn" class="btn primary" type="button" onclick="downloadFullBackup()">⬇️ Unduh Cadangan JSON</button><p class="muted">Simpan berkas di lokasi aman karena berisi data operasional apotek.</p></div></div>
+ <div class="card backup-restore-card"><div class="toolbar" style="align-items:center;gap:12px"><div><h3 style="margin:0">♻️ Pulihkan Cadangan (Import JSON)</h3><div class="muted" style="margin-top:6px">Pilih berkas JSON hasil Unduh Cadangan untuk memulihkan data inventaris dan riwayat transaksi.</div></div></div><div class="backup-action-content"><div style="width:100%"><label for="restoreBackupFile">Berkas cadangan (.json)</label><input id="restoreBackupFile" type="file" accept=".json,application/json" style="width:100%"></div><button id="restoreFullBackupBtn" class="btn" type="button" onclick="restoreFullBackup()">♻️ Pulihkan Cadangan</button><p class="muted">Peringatan: data operasional saat ini akan ditimpa oleh data dari cadangan. Akun pengguna dan sandi yang sedang berlaku tetap dipertahankan. Gunakan hanya berkas cadangan yang tepercaya.</p></div></div>
+ </div>
+ ${USER?.isLicenseOwner?`<div class="card" style="margin-top:16px"><div class="toolbar" style="justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">🛡️ Ketahanan Data &amp; Monitoring</h3><div class="muted" style="margin-top:5px">Backup harian ke Google Drive, pemeriksaan checksum, audit transaksi, konsistensi stok batch, dan kapasitas database.</div></div><button class="btn primary" type="button" onclick="refreshTahap4DStatus()">Perbarui Status</button></div><div id="backup4dStatus" class="muted" style="padding:12px 0">Memuat status perlindungan data...</div><div class="toolbar" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary" type="button" onclick="enableAutomaticBackup()">Aktifkan Backup Harian</button><button class="btn" type="button" onclick="runAutomaticBackup()">Backup Sekarang ke Drive</button><button class="btn" type="button" onclick="runBatchStockIntegrity()">Periksa Batch &amp; Kartu Stok</button><button class="btn" type="button" onclick="runSpreadsheetHealth()">Periksa Kapasitas Spreadsheet</button><button class="btn" type="button" onclick="runTahap4DStressTest()">Jalankan Stress Test Read-Only</button><button class="btn" type="button" onclick="runBackupValidation4D()">Validasi Backup Drive</button><button class="btn" type="button" onclick="runBackupDryRun4D()">Restore Dry-Run</button><button class="btn danger" type="button" onclick="runFailureInjection4D()">Failure Injection Terisolasi</button></div><div id="integrity4dHost" style="margin-top:12px"></div><div id="capacity4dHost" style="margin-top:12px"></div><div id="stress4dHost" style="margin-top:12px"></div><div id="backupValidation4dHost" style="margin-top:12px"></div><div id="failureInjection4dHost" style="margin-top:12px"></div></div>`:''}`;
+ refreshDataArchiveStatus();
+ if(USER?.isLicenseOwner)refreshTahap4DStatus();
+}
+</script>

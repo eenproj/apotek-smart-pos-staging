@@ -1,0 +1,187 @@
+<script id="system-health-integrity-dashboard-v2">
+let SHD_HEALTH=null,SHD_INTEGRITY=null,SHD_RUNNING=false,SHD_CHECK_PAGE=0,SHD_FINDING_PAGE=0,SHD_TENANT_DETAILS_OPEN=false,SHD_TENANT_FILTER="",SHD_TENANT_FILTER_CODE="",SHD_TENANT_SELECTED="";const SHD_PAGE_SIZE=5;
+function openIntegrityEngineTabFromDashboard_(tab){page('dataIntegrity');setTimeout(()=>{if(typeof switchIntegrityEngineTab_==='function'){switchIntegrityEngineTab_(tab);if(tab==='stockReconciliation'&&typeof switchStockReconSubTab_==='function')switchStockReconSubTab_('core');}},180);}
+function renderSystemHealthIntegrityDashboard_(){
+ if(!USER?.isLicenseOwner||String(USER?.role||'').toUpperCase()!=='ADMIN'){$('view').innerHTML='<div class="card"><div class="error">Dashboard hanya tersedia untuk Admin Pemilik Skrip.</div></div>';return;}
+ $('view').innerHTML=`<div class="shd-wrap"><header class="shd-head"><div class="shd-heading"><span class="shd-shield">🛡️</span><div><h2>Pemeriksaan System Health dan Integritas</h2><p>Memantau kesehatan sistem, integritas data, dan konsistensi operasional aplikasi.</p></div></div><div class="shd-head-actions"><span class="shd-last" id="shdLast">Memuat hasil terakhir...</span><button class="btn primary" id="shdRun" onclick="runSystemHealthIntegrityDashboard_()">▶ Periksa</button></div></header>
+ <section class="shd-kpis" id="shdKpis">${[['🫀','Status Sistem','—'],['▤','Integritas Data','—'],['⟳','Konsistensi Stok','—'],['◉','Performa','—'],['▦','Kapasitas Spreadsheet','—']].map(x=>shdKpi_(...x)).join('')}</section>
+ <section class="shd-main"><article class="shd-card"><h3>▤ Hasil Pemeriksaan Terakhir</h3><div id="shdChecks" class="shd-muted">Memuat...</div><div id="shdChecksPager"></div></article><article class="shd-card"><h3>▣ Ringkasan Sistem (Tenant Ini)</h3><div id="shdSummary" class="shd-muted">Memuat...</div></article><article class="shd-card shd-score-card"><div class="shd-score-head"><h3 style="margin:0">♢ Skor Kesehatan Sistem</h3></div><div id="shdScore" class="shd-score">— /100</div><div id="shdScoreDetails"></div><div class="shd-detail-action-row"><button type="button" class="shd-detail-btn" id="shdTenantDetailBtn" onclick="shdToggleTenantDetails_()" aria-expanded="false">Detail Toko/Apotek</button></div><div class="shd-tenant-modal" id="shdTenantModal" hidden aria-hidden="true"><div class="shd-tenant-backdrop" onclick="shdToggleTenantDetails_(false)" aria-hidden="true"></div><section class="shd-tenant-modal-card" role="dialog" aria-modal="true" aria-labelledby="shdTenantModalTitle"><header class="shd-tenant-modal-head"><div><h3 id="shdTenantModalTitle">Rincian Skor Toko/Apotek</h3><p>Skor kesehatan dan integritas data setiap tenant</p></div><button type="button" class="shd-tenant-modal-close" onclick="shdToggleTenantDetails_(false)" aria-label="Tutup rincian">&times;</button></header><div id="shdTenantDetails" class="shd-tenant-details" tabindex="0"></div></section></div></article></section>
+ <section class="shd-lower"><article class="shd-card"><h3>⌁ Tren Kesehatan Sistem (7 Hari Terakhir)</h3><div id="shdTrend" class="shd-trend">Tren akan tersedia berdasarkan histori pemeriksaan.</div></article><article class="shd-card"><h3>☼ Temuan &amp; Rekomendasi</h3><div id="shdFindings" class="shd-muted">Memuat...</div><div id="shdFindingsPager"></div></article></section>
+ <section class="shd-card"><h3>⚡ Tindakan Cepat</h3><div class="shd-actions"><button class="shd-action" onclick="page('dataIntegrity')">▤ Periksa Integritas Data</button><button class="shd-action" onclick="openIntegrityEngineTabFromDashboard_('stockReconciliation')">⟳ Rekonsiliasi Stok</button><button class="shd-action" onclick="openIntegrityEngineTabFromDashboard_('diagnosis')">⌕ Diagnosis &amp; Perbaikan</button><button class="shd-action" onclick="openIntegrityEngineTabFromDashboard_('recovery')">⇩ Backup &amp; Pemulihan</button><button class="shd-action" onclick="page('systemHealth')">▤ Lihat Log Pemeriksaan</button></div></section></div>
+ <div class="shd-kpi-detail-modal" id="shdKpiDetailModal" hidden aria-hidden="true"><div class="shd-kpi-detail-backdrop" onclick="shdCloseKpiDetail_()" aria-hidden="true"></div><section class="shd-kpi-detail-card" role="dialog" aria-modal="true" aria-labelledby="shdKpiDetailTitle"><header class="shd-kpi-detail-head"><div><h3 id="shdKpiDetailTitle">Rincian Penilaian KPI</h3><p id="shdKpiDetailSubtitle">Penilaian setiap toko/apotek</p></div><button type="button" class="shd-kpi-detail-close" onclick="shdCloseKpiDetail_()" aria-label="Tutup rincian">&times;</button></header><div class="shd-kpi-detail-body" id="shdKpiDetailBody"></div></section></div>`;
+ loadSystemHealthIntegrityDashboardSnapshot_();
+}
+function shdKpi_(icon,label,value,note='') {const key=shdKpiKey_(label);return `<article class="shd-kpi"><button type="button" class="shd-kpi-detail" title="Lihat rincian penilaian ${label}" aria-label="Lihat rincian penilaian ${label}" onclick="shdOpenKpiDetail_('${key}')">ⓘ</button><div class="shd-kpi-top"><span class="shd-kpi-icon" style="background:${label==='Status Sistem'?'#16a34a':label==='Integritas Data'?'#2563eb':label==='Konsistensi Stok'?'#7c3aed':label==='Performa'?'#f59e0b':'#0ea5e9'}">${icon}</span><div><div class="shd-kpi-label">${label}</div><div class="shd-kpi-value">${value}</div></div></div><div class="shd-kpi-note">${note}</div></article>`;}
+function shdKpiKey_(label){const v=String(label||'').toLowerCase();if(v.includes('status'))return 'system';if(v.includes('integritas'))return 'integrity';if(v.includes('konsistensi'))return 'stock';if(v.includes('performa'))return 'performance';return 'capacity';}
+function shdKpiDefinition_(key){const defs={
+ system:{title:'Status Sistem',description:'Menilai seluruh pemeriksaan System Health dan Integritas Data pada tenant. PASS bernilai 1, WARNING bernilai 0,5, dan FAIL bernilai 0.',match:()=>true},
+ integrity:{title:'Integritas Data',description:'Menilai pemeriksaan yang berkaitan dengan integritas, jurnal, rekonsiliasi, batch, dan kartu stok.',match:c=>/integritas|jurnal|rekonsiliasi|batch|kartu stok/i.test(String(c.name||''))},
+ stock:{title:'Konsistensi Stok',description:'Menampilkan pemeriksaan terkait stok, batch, saldo persediaan, kartu stok, dan rekonsiliasi. Jumlah temuan berasal dari issueCount jika tersedia.',match:c=>/stok|batch|persediaan|inventory|rekonsiliasi|saldo/i.test(String(c.name||''))},
+ performance:{title:'Performa',description:'Menampilkan pemeriksaan terkait performa, waktu respons, stress test, dan smoke test. Durasi eksekusi total tidak dianggap sebagai durasi individual tenant.',match:c=>/performa|performance|stress|smoke|respons|latensi|durasi/i.test(String(c.name||''))},
+ capacity:{title:'Kapasitas Spreadsheet',description:'Menampilkan pemeriksaan struktur dan kapasitas Spreadsheet, termasuk pemakaian sel. Persentase menggunakan cellUsagePct jika tersedia.',match:c=>/kapasitas|spreadsheet|pemakaian sel|struktur database|struktur sheet/i.test(String(c.name||''))}
+ };return defs[key]||defs.system;}
+function shdKpiTenantRows_(key){const def=shdKpiDefinition_(key);return shdTenantScores_().map(t=>{let checks=key==='system'?t.all.slice():key==='performance'?t.health.slice():t.all.slice();checks=checks.filter(def.match);const score=shdScoreForChecks_(checks),issueCount=checks.reduce((n,c)=>n+Math.max(0,Number(c.details?.issueCount)||0),0),cellUsage=checks.map(c=>Number(c.details?.cellUsagePct)).filter(Number.isFinite),durations=checks.map(c=>Number(c.details?.durationMs)).filter(Number.isFinite);return {...t,kpiChecks:checks,kpiScore:score,kpiIssues:issueCount,kpiCellUsage:cellUsage.length?Math.max(...cellUsage):null,kpiDuration:durations.length?Math.max(...durations):null};}).sort((a,b)=>(a.kpiScore.score??101)-(b.kpiScore.score??101));}
+function shdKpiCheckDescription_(c){const parts=[];if(c.summary)parts.push(String(c.summary));else if(c.message)parts.push(String(c.message));const d=c.details&&typeof c.details==='object'?c.details:null;if(d){if(d.issueCount!=null)parts.push('Jumlah temuan: '+d.issueCount);if(d.cellUsagePct!=null&&Number.isFinite(Number(d.cellUsagePct)))parts.push('Pemakaian sel: '+Number(d.cellUsagePct).toFixed(2)+'%');if(d.durationMs!=null&&Number.isFinite(Number(d.durationMs)))parts.push('Durasi: '+Number(d.durationMs).toLocaleString('id-ID')+' ms');if(d.error)parts.push('Error: '+d.error);}return parts.join(' · ')||'Pemeriksaan tercatat; tidak ada uraian tambahan pada data hasil pemeriksaan.';}
+let SHD_KPI_ACTIVE_KEY='',SHD_KPI_FILTER_CODE='',SHD_KPI_DETAIL_CODE='';
+function shdOpenKpiDetail_(key){
+ const modal=$('shdKpiDetailModal');if(!modal)return;
+ SHD_KPI_ACTIVE_KEY=key;SHD_KPI_FILTER_CODE='';SHD_KPI_DETAIL_CODE='';
+ const def=shdKpiDefinition_(key);
+ $('shdKpiDetailTitle').textContent='Rincian Penilaian KPI: '+def.title;
+ $('shdKpiDetailSubtitle').textContent='Rekap penilaian setiap toko/apotek berdasarkan pemeriksaan terkait KPI';
+ if(modal.parentElement!==document.body)document.body.appendChild(modal);
+ shdRenderKpiModalTable_();modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+ const close=modal.querySelector('.shd-kpi-detail-close');if(close)close.focus();
+}
+function shdRenderKpiModalTable_(){
+ const body=$('shdKpiDetailBody');if(!body)return;
+ const def=shdKpiDefinition_(SHD_KPI_ACTIVE_KEY),tenants=shdKpiTenantRows_(SHD_KPI_ACTIVE_KEY);
+ const sorted=tenants.slice().sort((a,b)=>String(a.tenantName||'').localeCompare(String(b.tenantName||''),'id',{sensitivity:'base',numeric:true}));
+ const visible=SHD_KPI_FILTER_CODE?sorted.filter(t=>String(t.tenantCode)===SHD_KPI_FILTER_CODE):sorted;
+ const rows=visible.map(t=>{const score=t.kpiScore.score;return `<tr><td><div class="shd-kpi-ident">${esc(t.tenantName)}</div><div class="shd-kpi-code">Kode Tenant: ${esc(t.tenantCode)}</div></td><td><b>${score==null?'—':score+'/100'}</b><div>${shdScoreCategoryBadge_(score,t.kpiScore.label)}</div></td><td><b>${t.kpiScore.pass}</b></td><td><b>${t.kpiScore.warn}</b></td><td><b>${t.kpiScore.fail}</b></td><td><button type="button" class="shd-kpi-row-detail" onclick="shdShowKpiTenantDetail_('${encodeURIComponent(String(t.tenantCode)).replace(/'/g,'%27')}')">Detail</button></td></tr>`;}).join('');
+ const selected=sorted.find(t=>String(t.tenantCode)===SHD_KPI_DETAIL_CODE);
+ const opts=sorted.filter(t=>!SHD_KPI_FILTER_CODE||String(t.tenantCode)===SHD_KPI_FILTER_CODE).map(t=>`<button type="button" class="shd-kpi-filter-option" data-code="${esc(t.tenantCode)}" onclick="shdChooseKpiTenantFilter_(this.dataset.code)">${esc(t.tenantName)}<small>Kode Tenant: ${esc(t.tenantCode)}</small></button>`).join('');
+ body.innerHTML=`<div class="shd-kpi-detail-intro">${esc(def.description)}</div>
+ <div class="shd-tenant-toolbar"><div class="shd-kpi-filter"><label for="shdKpiTenantSearch">Toko/Apotek</label><input id="shdKpiTenantSearch" class="shd-kpi-filter-input" type="search" role="combobox" aria-autocomplete="list" aria-controls="shdKpiTenantOptions" aria-expanded="false" placeholder="Cari nama atau kode toko/apotek..." autocomplete="off" value="${SHD_KPI_FILTER_CODE?esc((sorted.find(t=>String(t.tenantCode)===SHD_KPI_FILTER_CODE)||{}).tenantName||''):''}" onfocus="shdFilterKpiTenantOptions_()" oninput="shdFilterKpiTenantOptions_()" onkeydown="shdKpiTenantSearchKeydown_(event)"><div id="shdKpiTenantOptions" class="shd-kpi-filter-list" hidden><button type="button" class="shd-kpi-filter-option" onclick="shdChooseKpiTenantFilter_('')">Semua Toko/Apotek</button>${opts}</div></div><span class="shd-muted">${visible.length} dari ${sorted.length} toko/apotek</span></div>
+ <div class="shd-tenant-table-wrap"><table class="shd-kpi-recap-table"><thead><tr><th>Identitas</th><th>Skor</th><th>Pass</th><th>Warning</th><th>Fail</th><th>Aksi</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Tidak ada toko/apotek sesuai filter.</td></tr>'}</tbody></table></div>
+ <div id="shdKpiTenantSelectedDetail">${selected?shdKpiTenantDetailHtml_(selected):''}</div>`;
+ const input=$('shdKpiTenantSearch');if(input&&!SHD_KPI_FILTER_CODE)input.value='';
+}
+function shdFilterKpiTenantOptions_(){
+ const input=$('shdKpiTenantSearch'),box=$('shdKpiTenantOptions');if(!input||!box)return;
+ const q=String(input.value||'').toLocaleLowerCase('id').trim(),tenants=shdKpiTenantRows_(SHD_KPI_ACTIVE_KEY).slice().sort((a,b)=>String(a.tenantName||'').localeCompare(String(b.tenantName||''),'id',{sensitivity:'base',numeric:true}));
+ const filtered=tenants.filter(t=>(String(t.tenantName||'')+' '+String(t.tenantCode||'')).toLocaleLowerCase('id').includes(q));
+ box.innerHTML=`<button type="button" class="shd-kpi-filter-option" onclick="shdChooseKpiTenantFilter_('')">Semua Toko/Apotek</button>`+filtered.map(t=>`<button type="button" class="shd-kpi-filter-option" data-code="${esc(t.tenantCode)}" onclick="shdChooseKpiTenantFilter_(this.dataset.code)">${esc(t.tenantName)}<small>Kode Tenant: ${esc(t.tenantCode)}</small></button>`).join('');
+ box.hidden=false;input.setAttribute('aria-expanded','true');
+}
+function shdChooseKpiTenantFilter_(code){SHD_KPI_FILTER_CODE=String(code||'');SHD_KPI_DETAIL_CODE='';shdRenderKpiModalTable_();}
+function shdKpiTenantSearchKeydown_(event){const box=$('shdKpiTenantOptions');if(event.key==='Escape'){if(box)box.hidden=true;$('shdKpiTenantSearch')?.setAttribute('aria-expanded','false');}else if(event.key==='Enter'){event.preventDefault();const first=box?.querySelector('button[data-code]');if(first)shdChooseKpiTenantFilter_(first.dataset.code);else shdChooseKpiTenantFilter_('');}}
+function shdShowKpiTenantDetail_(encodedCode){try{SHD_KPI_DETAIL_CODE=decodeURIComponent(String(encodedCode||''));}catch(_e){SHD_KPI_DETAIL_CODE=String(encodedCode||'');}shdRenderKpiModalTable_();const host=$('shdKpiTenantSelectedDetail');host?.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function shdKpiTenantDetailHtml_(t){
+ const score=t.kpiScore.score,scoreColor=score==null?'#64748b':score>=90?'#15803d':score>=75?'#b45309':'#b91c1c';
+ const checks=t.kpiChecks.map(c=>`<div class="shd-kpi-check-row"><div><div class="shd-kpi-check-title">${esc(c.name||'Pemeriksaan')}</div><div class="shd-kpi-check-summary">${esc(shdKpiCheckDescription_(c))}</div></div>${shdStatusBadge_(c.status)}</div>`).join('');
+ const extra=SHD_KPI_ACTIVE_KEY==='stock'?`Temuan terkait stok: ${t.kpiIssues}`:SHD_KPI_ACTIVE_KEY==='capacity'?`Pemakaian sel tertinggi: ${t.kpiCellUsage==null?'Tidak tersedia':t.kpiCellUsage.toFixed(2)+'%'}`:SHD_KPI_ACTIVE_KEY==='performance'?`Durasi pemeriksaan tenant: ${t.kpiDuration==null?'Tidak tersedia':t.kpiDuration.toLocaleString('id-ID')+' ms'}`:'';
+ return `<section class="shd-kpi-detail-expanded"><div class="shd-kpi-detail-expanded-head"><span>Rincian Penilaian: ${esc(t.tenantName)} <small style="display:block;color:#64748b;font-weight:500">Kode Tenant: ${esc(t.tenantCode)}</small></span><button type="button" class="shd-kpi-row-detail" onclick="SHD_KPI_DETAIL_CODE='';shdRenderKpiModalTable_()">Tutup Detail</button></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:19px;color:${scoreColor}">${score==null?'—':score+'/100'}</b>${shdScoreCategoryBadge_(score,t.kpiScore.label)}<span class="shd-muted">${t.kpiScore.pass} PASS · ${t.kpiScore.warn} WARNING · ${t.kpiScore.fail} FAIL · ${t.kpiScore.total} pemeriksaan</span>${extra?`<span class="shd-muted">${esc(extra)}</span>`:''}</div>${checks||'<div class="shd-kpi-detail-empty">Tidak ada pemeriksaan yang sesuai dengan KPI ini untuk tenant tersebut.</div>'}</section>`;
+}
+
+function shdCloseKpiDetail_(){const modal=$('shdKpiDetailModal');if(!modal)return;modal.hidden=true;modal.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+if(!window.__shdKpiDetailEscapeBound){window.__shdKpiDetailEscapeBound=true;document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=$('shdKpiDetailModal');if(m&&!m.hidden)shdCloseKpiDetail_();}});}
+
+async function loadSystemHealthIntegrityDashboardSnapshot_(){try{const r=await call('getSystemHealthDashboardSnapshot',TOKEN);if(r.snapshot){SHD_HEALTH=r.snapshot.health;SHD_INTEGRITY=r.snapshot.integrity;renderSystemHealthIntegrityDashboardResults_(SHD_HEALTH,SHD_INTEGRITY,r.snapshot.savedAt);}else{$('shdLast').textContent='Belum ada pemeriksaan tersimpan';$('shdChecks').textContent='Jalankan pemeriksaan untuk membuat hasil pertama.';$('shdSummary').textContent='Belum tersedia.';$('shdFindings').textContent='Belum ada temuan.';}}catch(e){$('shdLast').textContent='Gagal memuat hasil tersimpan';$('shdChecks').textContent=esc(e.message||e);}}
+async function runSystemHealthIntegrityDashboard_(){if(SHD_RUNNING)return;const btn=$('shdRun');if(!await customConfirm('Jalankan seluruh pemeriksaan System Health dan Integritas Data untuk semua tenant aktif? Pemeriksaan bersifat read-only terhadap data operasional.','Pemeriksaan System Health'))return;SHD_RUNNING=true;btn.disabled=true;btn.textContent='Memeriksa...';try{const health=await call('runSystemHealthCenter',TOKEN,[]);const integrity=await call('runDataIntegrityCenter',TOKEN,[]);const saved=await call('saveSystemHealthDashboardSnapshot',TOKEN,{health,integrity});SHD_HEALTH=health;SHD_INTEGRITY=integrity;SHD_CHECK_PAGE=0;SHD_FINDING_PAGE=0;renderSystemHealthIntegrityDashboardResults_(health,integrity,saved.savedAt);showToast('Hasil pemeriksaan berhasil disimpan pada database master.','success');}catch(e){showToast('Pemeriksaan gagal: '+(e.message||e),'error');}finally{SHD_RUNNING=false;if(btn){btn.disabled=false;btn.textContent='▶ Jalankan Pemeriksaan';}}}
+function shdAllChecks_(){const rows=[];(SHD_HEALTH?.results||[]).forEach(t=>(t.checks||[]).forEach(c=>rows.push({...c,tenant:t.tenantName||t.tenantCode,tenantCode:t.tenantCode})));(SHD_INTEGRITY?.results||[]).forEach(t=>(t.checks||[]).forEach(c=>rows.push({...c,tenant:t.tenantName||t.tenantCode,tenantCode:t.tenantCode})));return rows;}
+function shdAllFindings_(){return shdAllChecks_().filter(c=>String(c.status).toUpperCase()!=='PASS').map(c=>({...c,recommendation:c.summary||'Periksa rincian hasil pemeriksaan dan lakukan tindakan korektif sesuai prosedur.'}));}
+function shdPager_(id,page,total,callback){const pages=Math.max(1,Math.ceil(total/SHD_PAGE_SIZE)),start=total?page*SHD_PAGE_SIZE+1:0,end=Math.min(total,(page+1)*SHD_PAGE_SIZE);$(id).innerHTML=`<div class="shd-pager"><span>Menampilkan ${start} hingga ${end} dari ${total} entri</span><span class="shd-pager-controls"><button ${page<=0?'disabled':''} onclick="${callback}(-1)">Prev</button><button ${page>=pages-1?'disabled':''} onclick="${callback}(1)">Next</button></span></div>`;}
+function shdChangeCheckPage_(delta){SHD_CHECK_PAGE=Math.max(0,Math.min(Math.ceil(shdAllChecks_().length/SHD_PAGE_SIZE)-1,SHD_CHECK_PAGE+delta));shdRenderCheckTable_();}
+function shdChangeFindingPage_(delta){SHD_FINDING_PAGE=Math.max(0,Math.min(Math.ceil(shdAllFindings_().length/SHD_PAGE_SIZE)-1,SHD_FINDING_PAGE+delta));shdRenderFindingTable_();}
+function shdRenderCheckTable_(){const rows=shdAllChecks_(),slice=rows.slice(SHD_CHECK_PAGE*5,SHD_CHECK_PAGE*5+5);$('shdChecks').innerHTML=slice.length?slice.map(c=>{const st=String(c.status||'WARNING').toUpperCase(),cl=st==='PASS'?'shd-ok':st==='FAIL'?'shd-fail':'shd-warn';return `<div class="shd-row"><span>${esc(c.name)}<div class="shd-muted">${esc(c.tenant||'')}</div></span>${shdStatusBadge_(st)}<span class="shd-time shd-muted">${esc(c.checkedAt||'')}</span></div>`;}).join(''):'Tidak ada rincian pemeriksaan.';shdPager_('shdChecksPager',SHD_CHECK_PAGE,rows.length,'shdChangeCheckPage_');}
+function shdRenderFindingTable_(){const rows=shdAllFindings_(),slice=rows.slice(SHD_FINDING_PAGE*5,SHD_FINDING_PAGE*5+5);$('shdFindings').innerHTML=slice.length?slice.map(c=>{const st=String(c.status).toUpperCase(),cl=st==='FAIL'?'shd-fail':'shd-warn';return `<div class="shd-row"><span><b>${esc(c.name)}</b><div class="shd-muted">${esc(c.tenant||'')} · ${esc(c.recommendation)}</div></span>${shdStatusBadge_(st)}</div>`;}).join(''):'<div class="shd-ok">✓ Tidak ditemukan anomali pada pemeriksaan yang tersimpan.</div>';shdPager_('shdFindingsPager',SHD_FINDING_PAGE,rows.length,'shdChangeFindingPage_');}
+
+function shdScoreForChecks_(checks){
+ const rows=Array.isArray(checks)?checks:[],pass=rows.filter(x=>String(x.status||'').toUpperCase()==='PASS').length,warn=rows.filter(x=>String(x.status||'').toUpperCase()==='WARNING').length,fail=rows.filter(x=>String(x.status||'').toUpperCase()==='FAIL').length;
+ const score=rows.length?Math.round((pass+warn*.5)/rows.length*100):null;return {score,total:rows.length,pass,warn,fail,label:score==null?'Belum ada data':score>=90?'Sangat Baik':score>=75?'Perlu Perhatian':'Bermasalah'};
+}
+function shdScoreCategoryBadge_(score,label){
+ const kind=score==null?'empty':score>=90?'excellent':score>=75?'attention':'problem';
+ const text=label||(score==null?'Belum ada data':score>=90?'Sangat Baik':score>=75?'Perlu Perhatian':'Bermasalah');
+ const icon=kind==='excellent'?'✓':kind==='attention'?'!':kind==='problem'?'×':'—';
+ return `<span class="shd-score-category-badge shd-score-category-${kind}"><span aria-hidden="true">${icon}</span>${esc(text)}</span>`;
+}
+function shdTenantScores_(){
+ const map=new Map();
+ const add=(source,kind)=>{(source?.results||[]).forEach(t=>{const code=String(t.tenantCode||t.tenantId||t.tenantName||'tenant-tidak-dikenal'),key=code.toLowerCase();let item=map.get(key);if(!item){item={tenantCode:t.tenantCode||'—',tenantName:t.tenantName||t.tenantCode||'Tenant',health:[],integrity:[]};map.set(key,item);}if(!item.tenantName||item.tenantName==='Tenant')item.tenantName=t.tenantName||t.tenantCode||'Tenant';item[kind].push(...(Array.isArray(t.checks)?t.checks:[]));});};
+ add(SHD_HEALTH,'health');add(SHD_INTEGRITY,'integrity');
+ return Array.from(map.values()).map(t=>({...t,all:[...t.health,...t.integrity],healthScore:shdScoreForChecks_(t.health),integrityScore:shdScoreForChecks_(t.integrity),overall:shdScoreForChecks_([...t.health,...t.integrity])})).sort((a,b)=>(a.overall.score??101)-(b.overall.score??101));
+}
+function shdToggleTenantDetails_(forceOpen){
+ SHD_TENANT_DETAILS_OPEN=typeof forceOpen==='boolean'?forceOpen:!SHD_TENANT_DETAILS_OPEN;
+ const modal=$('shdTenantModal'),btn=$('shdTenantDetailBtn');if(!modal||!btn)return;
+ // Pindahkan modal langsung ke body agar tidak mewarisi opacity/filter/stacking context dari kartu dashboard.
+ if(modal.parentElement!==document.body)document.body.appendChild(modal);
+ modal.hidden=!SHD_TENANT_DETAILS_OPEN;modal.setAttribute('aria-hidden',String(!SHD_TENANT_DETAILS_OPEN));btn.setAttribute('aria-expanded',String(SHD_TENANT_DETAILS_OPEN));
+ if(SHD_TENANT_DETAILS_OPEN){
+  modal.style.position='fixed';modal.style.inset='0';modal.style.zIndex='2147483000';modal.style.setProperty('background-color','#e9eef5','important');modal.style.setProperty('background-image','none','important');modal.style.setProperty('opacity','1','important');
+  shdRenderTenantDetails_();document.body.style.overflow='hidden';
+  const card=modal.querySelector('.shd-tenant-modal-card'),head=modal.querySelector('.shd-tenant-modal-head'),body=modal.querySelector('.shd-tenant-details');
+  [card,head,body].forEach(el=>{if(el){el.style.setProperty('background','#ffffff','important');el.style.setProperty('background-color','#ffffff','important');el.style.setProperty('background-image','none','important');el.style.setProperty('opacity','1','important');el.style.setProperty('filter','none','important');el.style.setProperty('backdrop-filter','none','important');el.style.setProperty('-webkit-backdrop-filter','none','important');el.style.setProperty('mix-blend-mode','normal','important');el.style.setProperty('color','#172033','important');}});
+  // Inline fallback: memastikan tabel tidak mewarisi transparansi dari tema host.
+  modal.querySelectorAll('.shd-tenant-toolbar,.shd-tenant-table-wrap,.shd-tenant-table,.shd-tenant-table thead,.shd-tenant-table tbody,.shd-tenant-table tr,.shd-tenant-table td').forEach(el=>{el.style.setProperty('background-color','#ffffff','important');el.style.setProperty('background-image','none','important');el.style.setProperty('opacity','1','important');el.style.setProperty('color','#172033','important');});
+  modal.querySelectorAll('.shd-tenant-table th').forEach(el=>{el.style.setProperty('background-color','#eaf0f7','important');el.style.setProperty('color','#24364b','important');});
+  const close=modal.querySelector('.shd-tenant-modal-close');if(close)close.focus();
+ }else{document.body.style.overflow='';btn.focus();}
+}
+if(!window.__shdTenantModalEscapeBound){window.__shdTenantModalEscapeBound=true;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SHD_TENANT_DETAILS_OPEN)shdToggleTenantDetails_(false);});}
+function shdRenderTenantDetails_(){
+ const host=$('shdTenantDetails');if(!host)return;const tenants=shdTenantScores_();
+ if(!tenants.length){host.innerHTML='<div class="shd-tenant-empty">Belum ada data skor per toko/apotek. Jalankan pemeriksaan System Health dan Integritas Data terlebih dahulu.</div>';return;}
+ const selected=tenants.find(t=>String(t.tenantCode)===String(SHD_TENANT_SELECTED))||null;
+ const visible=SHD_TENANT_FILTER_CODE?tenants.filter(t=>String(t.tenantCode)===String(SHD_TENANT_FILTER_CODE)):tenants;
+ const options=tenants.slice().sort((a,b)=>String(a.tenantName||'').localeCompare(String(b.tenantName||''),'id',{sensitivity:'base',numeric:true})).map(t=>`<option value="${encodeURIComponent(String(t.tenantCode))}" ${String(t.tenantCode)===String(SHD_TENANT_FILTER_CODE)?'selected':''}>${esc(t.tenantName)} | Kode: ${esc(t.tenantCode)}</option>`).join('');
+ const rows=visible.map(t=>`<tr><td><div class="shd-tenant-ident">${esc(t.tenantName)}</div><div class="shd-tenant-code">Kode Tenant: ${esc(t.tenantCode)}</div></td><td><b>${t.overall.score==null?'—':t.overall.score+'/100'}</b><div>${shdScoreCategoryBadge_(t.overall.score,t.overall.label)}</div></td><td class="shd-tenant-count">${t.overall.pass}</td><td class="shd-tenant-count">${t.overall.warn}</td><td class="shd-tenant-count">${t.overall.fail}</td><td><button type="button" class="shd-tenant-row-action" onclick="shdShowTenantItem_('${encodeURIComponent(String(t.tenantCode)).replace(/'/g,'%27')}')">Detail</button></td></tr>`).join('');
+ host.innerHTML=`<div class="shd-muted" style="margin-bottom:10px">Rekap skor setiap toko/apotek berdasarkan seluruh pemeriksaan: PASS = 1, WARNING = 0,5, dan FAIL = 0.</div><div class="shd-tenant-toolbar"><div class="shd-tenant-filter" style="display:block;flex:1 1 280px;max-width:460px"><label for="shdTenantSelect" style="display:block;margin-bottom:6px">Toko/Apotek</label><select id="shdTenantSelect" aria-label="Pilih Toko/Apotek untuk mem-filter tabel rincian skor" onchange="shdSelectTenantFilter_(this.value)"><option value="" ${!SHD_TENANT_FILTER_CODE?'selected':''}>Semua Toko/Apotek</option>${options}</select></div><span class="shd-muted">${visible.length} dari ${tenants.length} toko/apotek</span></div><div class="shd-tenant-table-wrap"><table class="shd-tenant-table"><thead><tr><th>Identitas</th><th>Skor</th><th>Pass</th><th>Warning</th><th>Fail</th><th>Aksi</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Tidak ada toko/apotek sesuai filter.</td></tr>'}</tbody></table></div><div id="shdTenantSelectedDetail" class="shd-tenant-selected-detail">${selected?shdTenantItemHtml_(selected):''}</div>`;
+ // Modal dipindahkan ke body saat dibuka, sehingga enhancement select dipanggil eksplisit.
+ if(typeof window.refreshSearchableSelects==='function')window.refreshSearchableSelects();
+}
+function shdFilterTenantDetails_(value,showList){
+ // Kompatibilitas dengan pemanggilan lama; filter sekarang menggunakan searchable select.
+ SHD_TENANT_FILTER=String(value||'');
+ if(!showList)shdRenderTenantDetails_();
+}
+function shdTenantPickerKeydown_(event){
+ // Keyboard search, navigasi opsi, Enter, dan Escape ditangani widget searchable-select global.
+}
+function shdSelectTenantFilter_(encodedCode){
+ let code=String(encodedCode||'');try{code=decodeURIComponent(code);}catch(_e){}
+ const tenant=code?shdTenantScores_().find(t=>String(t.tenantCode)===code):null;
+ SHD_TENANT_FILTER_CODE=tenant?String(tenant.tenantCode):'';
+ SHD_TENANT_FILTER=tenant?String(tenant.tenantName):'';
+ SHD_TENANT_SELECTED='';
+ shdRenderTenantDetails_();
+}
+function shdShowTenantItem_(encodedCode){const code=decodeURIComponent(String(encodedCode||''));SHD_TENANT_SELECTED=code;const tenant=shdTenantScores_().find(t=>String(t.tenantCode)===code);const host=$('shdTenantSelectedDetail');if(host)host.innerHTML=tenant?shdTenantItemHtml_(tenant):'<div class="shd-tenant-empty">Rincian tenant tidak ditemukan.</div>';if(host)host.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function shdTenantItemHtml_(t){
+ const score=t.overall.score,scoreColor=score==null?'var(--muted)':score>=90?'#16a34a':score>=75?'#d97706':'#dc2626';
+ return `<section class="shd-tenant-item"><div class="shd-tenant-selected-head"><span>Rincian: ${esc(t.tenantName)}</span><button type="button" class="shd-tenant-back-btn" onclick="SHD_TENANT_SELECTED='';const h=$('shdTenantSelectedDetail');if(h)h.innerHTML=''">Tutup Detail</button></div><div class="shd-tenant-top"><div><div class="shd-tenant-name">${esc(t.tenantName)}</div><div class="shd-tenant-meta">Kode Tenant: ${esc(t.tenantCode)}</div></div><div style="text-align:right"><b style="font-size:20px;color:${scoreColor}">${score==null?'—':score}</b><span class="shd-muted"> /100</span><div class="shd-muted">${esc(t.overall.label)}</div></div></div><div class="shd-tenant-score-grid"><div class="shd-tenant-score"><b>${score==null?'—':score+'/100'}</b><span>Skor Gabungan</span></div><div class="shd-tenant-score"><b>${t.healthScore.score==null?'—':t.healthScore.score+'/100'}</b><span>System Health</span></div><div class="shd-tenant-score"><b>${t.integrityScore.score==null?'—':t.integrityScore.score+'/100'}</b><span>Integritas Data</span></div></div><div class="shd-tenant-meta">${t.overall.pass} PASS · ${t.overall.warn} WARNING · ${t.overall.fail} FAIL · ${t.overall.total} pemeriksaan</div><div class="shd-tenant-checks">${t.all.length?t.all.map(c=>`<div class="shd-tenant-check"><span>${esc(c.name||'Pemeriksaan')}</span>${shdStatusBadge_(c.status)}</div>`).join(''):'<div class="shd-tenant-empty">Tidak ada rincian pemeriksaan.</div>'}</div></section>`;
+}
+
+function shdStatusBadge_(status){
+ const st=String(status||'WARNING').toUpperCase(),kind=st==='PASS'?'pass':st==='FAIL'?'fail':'warning';
+ return `<span class="shd-status-badge shd-status-${kind}">${st==='PASS'?'PASS':st==='FAIL'?'FAIL':'WARNING'}</span>`;
+}
+function shdGauge_(score){
+ const value=Math.max(0,Math.min(100,Number(score)||0)),color=value>=90?'#16a34a':value>=75?'#f59e0b':'#dc2626';
+ const label=value>=90?'Sangat Baik':value>=75?'Perlu Perhatian':'Perlu Tindakan';
+ const circumference=251.3,offset=circumference-value/100*circumference;
+ return `<svg class="shd-gauge" viewBox="0 0 200 124" role="img" aria-label="Skor kesehatan sistem ${value} dari 100">
+ <path d="M20 103 A80 80 0 0 1 180 103" fill="none" stroke="#dbeafe" stroke-width="16" stroke-linecap="round"/>
+ <path d="M20 103 A80 80 0 0 1 180 103" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" pathLength="251.3" stroke-dasharray="251.3" stroke-dashoffset="${offset}"/>
+ <text x="100" y="78" text-anchor="middle" class="shd-gauge-value">${value}</text><text x="132" y="78" class="shd-gauge-unit">/100</text>
+ <rect x="55" y="91" width="90" height="23" rx="8" fill="${value>=90?'#dcfce7':value>=75?'#fef3c7':'#fee2e2'}" stroke="${color}" stroke-opacity=".55"/>
+ <text x="100" y="106" text-anchor="middle" class="shd-gauge-caption" fill="${color}">${label}</text></svg>`;
+}
+async function loadSystemHealthIntegrityTrend_(){
+ const host=$('shdTrend');if(!host)return;
+ try{
+  const response=await call('getSystemHealthHistory',TOKEN),history=Array.isArray(response?.history)?response.history:[];
+  const now=new Date(),days=[];
+  for(let i=6;i>=0;i--){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d);}
+  const byDay=new Map();
+  history.forEach(item=>{
+   const stamp=item.startedAt||item.finishedAt||item.savedAt;if(!stamp)return;
+   const d=new Date(stamp);if(Number.isNaN(d.getTime()))return;
+   const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+   const counts=item.counts||{},p=Number(counts.PASS||0),w=Number(counts.WARNING||0),f=Number(counts.FAIL||0),total=p+w+f;
+   const score=total?Math.round((p+w*.5)/total*100):null,status=String(item.status||'').toUpperCase(),prior=byDay.get(key);
+   if(!prior||d>prior.date)byDay.set(key,{date:d,score,status});
+  });
+  host.innerHTML=`<div class="shd-trend-chart">${days.map(d=>{
+   const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),v=byDay.get(key),score=v?.score;
+   const color=v?.status==='FAIL'?'#dc2626':v?.status==='WARNING'?'#f59e0b':v?.status==='PASS'?'#16a34a':score==null?'var(--line)':score>=90?'#16a34a':score>=75?'#f59e0b':'#dc2626';
+   const label=d.toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+   return `<div class="shd-trend-day"><span class="shd-trend-value">${score==null?'—':score+'%'}</span><div class="shd-trend-track">${score==null?'<div class="shd-trend-empty"></div>':`<div class="shd-trend-bar" style="height:${Math.max(4,score)}%;background:${color}" title="${label}: ${score}%"></div>`}</div><span class="shd-trend-date">${label}</span></div>`;
+  }).join('')}</div><div class="shd-trend-legend"><span><i class="shd-legend-dot" style="background:#16a34a"></i>PASS</span><span><i class="shd-legend-dot" style="background:#f59e0b"></i>WARNING</span><span><i class="shd-legend-dot" style="background:#dc2626"></i>FAIL</span></div>`;
+ }catch(e){host.textContent='Tren belum dapat dimuat: '+(e.message||e);}
+}
+
+function renderSystemHealthIntegrityDashboardResults_(health,integrity,savedAt){const checks=shdAllChecks_(),pass=checks.filter(x=>x.status==='PASS').length,warn=checks.filter(x=>x.status==='WARNING').length,fail=checks.filter(x=>x.status==='FAIL').length,score=checks.length?Math.round((pass+warn*.5)/checks.length*100):0,all=checks.length?checks:[],intChecks=all.filter(x=>/integritas|jurnal|rekonsiliasi|batch|kartu stok/i.test(x.name)),stockIssues=intChecks.reduce((n,x)=>n+Number(x.details?.issueCount||0),0),capacity=all.map(x=>Number(x.details?.cellUsagePct)).filter(Number.isFinite);const status=fail?'Bermasalah':warn?'Perhatian':'Sehat';$('shdKpis').innerHTML=[shdKpi_('🫀','Status Sistem',status,`${pass} lulus · ${warn} peringatan · ${fail} gagal`),shdKpi_('▤','Integritas Data',intChecks.length?Math.round(intChecks.filter(x=>x.status==='PASS').length/intChecks.length*100)+'%':'—',`${intChecks.length} pemeriksaan terkait integritas`),shdKpi_('⟳','Konsistensi Stok',stockIssues?'Perlu perhatian':'Konsisten',`${stockIssues} temuan batch/kartu stok`),shdKpi_('◉','Performa',(health.durationMs||0).toLocaleString('id-ID')+' ms','Durasi System Health'),shdKpi_('▦','Kapasitas Spreadsheet',capacity.length?Math.max(...capacity).toFixed(2)+'%':'—','Pemakaian sel tertinggi')].join('');$('shdLast').textContent='Terakhir diperiksa: '+new Date(savedAt||health.finishedAt).toLocaleString('id-ID');$('shdSummary').innerHTML=[['Tenant diperiksa',health.tenantCount||0],['Total produk / batch','Tersedia pada rincian tenant'],['Total pemeriksaan',checks.length],['PASS',pass],['WARNING',warn],['FAIL',fail],['Durasi gabungan',((health.durationMs||0)+(integrity.durationMs||0)).toLocaleString('id-ID')+' ms']].map(x=>`<div class="shd-row"><span>${x[0]}</span><b>${esc(String(x[1]))}</b></div>`).join('');$('shdScore').innerHTML=shdGauge_(score);if(SHD_TENANT_DETAILS_OPEN)shdRenderTenantDetails_();$('shdScoreDetails').innerHTML=[['System Health',health.status],['Integritas Data',integrity.status],['Pemeriksaan lulus',`${pass}/${checks.length}`]].map(x=>`<div class="shd-row"><span>${x[0]}</span>${shdStatusBadge_(x[1])}</div>`).join('');shdRenderCheckTable_();shdRenderFindingTable_();loadSystemHealthIntegrityTrend_();}
+</script>

@@ -1,0 +1,69 @@
+<!-- Stage 3 shared helper module; classic global scope intentionally preserved. -->
+<script>
+function openCustomDialog({title='Pemberitahuan',message='',kind='info',mode='alert',placeholder='',defaultValue='',confirmText='Mengerti',cancelText='Batal',inputType='text'}={}){
+ const root=$('customDialog'),icon=$('customDialogIcon'),input=$('customDialogInput'),actions=$('customDialogActions');
+ if(_dialogResolve){_dialogResolve(mode==='confirm'?false:null);_dialogResolve=null;}
+ _dialogPrevFocus=document.activeElement;$('customDialogTitle').textContent=title;$('customDialogMessage').textContent=String(message??'');
+ icon.className='dialog-icon '+kind;icon.textContent=kind==='success'?'✓':kind==='warning'?'!':kind==='error'?'×':'i';
+ input.classList.toggle('hidden',mode!=='prompt');input.type=inputType;input.placeholder=placeholder;input.value=defaultValue;
+ actions.innerHTML='';
+ const finish=value=>{root.classList.add('hidden');document.removeEventListener('keydown',_dialogKeyHandler);const resolve=_dialogResolve;_dialogResolve=null;if(resolve)resolve(value);if(_dialogPrevFocus&&typeof _dialogPrevFocus.focus==='function')_dialogPrevFocus.focus();};
+ const cancel=()=>finish(mode==='confirm'?false:null);
+ const btn=(label,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className='dialog-btn '+cls;b.textContent=label;b.onclick=fn;actions.appendChild(b);return b};
+ if(mode!=='alert')btn(cancelText,'secondary',cancel);
+ const ok=btn(confirmText,kind==='error'?'danger':kind==='success'?'success':'primary',()=>finish(mode==='prompt'?input.value:true));
+ root.onclick=e=>{if(e.target===root&&mode==='alert')finish(true)};
+ document.addEventListener('keydown',_dialogKeyHandler);root.classList.remove('hidden');requestAnimationFrame(()=>{if(mode==='prompt')input.focus();else ok.focus()});
+ return new Promise(resolve=>{_dialogResolve=resolve});
+}
+
+function _dialogKeyHandler(e){if($('customDialog').classList.contains('hidden'))return;if(e.key==='Escape'){e.preventDefault();if(_dialogResolve){const r=_dialogResolve;_dialogResolve=null;$('customDialog').classList.add('hidden');document.removeEventListener('keydown',_dialogKeyHandler);r(false);if(_dialogPrevFocus&&_dialogPrevFocus.focus)_dialogPrevFocus.focus();}}else if(e.key==='Enter'&&e.target===$('customDialogInput')){e.preventDefault();const b=$('customDialogActions').lastElementChild;if(b)b.click()}}
+
+function messageText_(value){
+ if(value instanceof Error)return String(value.message||'Terjadi kesalahan yang tidak diketahui.');
+ if(value&&typeof value==='object')return String(value.message||value.error||value.detail||'Terjadi kesalahan yang tidak diketahui.');
+ return String(value??'');
+}
+
+function classifyMessage_(message,forcedKind){
+ if(['success','info','warning','error'].includes(forcedKind))return forcedKind;
+ const value=String(message||'');
+ for(const rule of APP_MESSAGE_SYSTEM.rules)if(rule.re.test(value))return rule.kind;
+ return 'info';
+}
+
+function messageTitle_(kind,title){return String(title||APP_MESSAGE_SYSTEM.titles[kind]||APP_MESSAGE_SYSTEM.titles.info)}
+
+function customAlert(message,title){
+ const text=messageText_(message),kind=classifyMessage_(text,/error|gagal/i.test(String(title||''))?'error':null);
+ return openCustomDialog({title:messageTitle_(kind,title),message:text,kind,mode:'alert',confirmText:'Mengerti'});
+}
+
+function customConfirm(message,title='Konfirmasi'){
+ return openCustomDialog({title,message:messageText_(message),kind:'warning',mode:'confirm',confirmText:'Ya, lanjutkan',cancelText:'Batal'});
+}
+
+function customPrompt(message,defaultValue='',title='Masukkan data'){
+ return openCustomDialog({title,message:messageText_(message),kind:'info',mode:'prompt',defaultValue,placeholder:'Masukkan nilai...',confirmText:'Simpan',cancelText:'Batal'});
+}
+
+function showToast(message,options={}){
+ const host=$('toast');if(!host)return;
+ const text=messageText_(message);if(!text)return;
+ const kind=classifyMessage_(text,options.kind),duration=Math.max(1200,Number(options.duration)||APP_MESSAGE_SYSTEM.durations[kind]);
+ const icons={success:'✓',info:'i',warning:'!',error:'×'};
+ host.classList.remove('hidden');host.setAttribute('aria-live',kind==='error'?'assertive':'polite');host.setAttribute('aria-relevant','additions text');
+ const item=document.createElement('div');item.className='app-toast app-toast-'+kind;item.setAttribute('role',kind==='error'?'alert':'status');
+ const icon=document.createElement('span');icon.className='app-toast-icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[kind];
+ const body=document.createElement('div');body.className='app-toast-content';
+ const heading=document.createElement('strong');heading.className='app-toast-title';heading.textContent=messageTitle_(kind,options.title);
+ const detail=document.createElement('div');detail.className='app-toast-message';detail.textContent=text;
+ body.append(heading,detail);
+ const close=document.createElement('button');close.type='button';close.className='app-toast-close';close.setAttribute('aria-label','Tutup pemberitahuan');close.textContent='×';
+ item.append(icon,body,close);host.appendChild(item);
+ const remove=()=>{if(!item.isConnected)return;item.classList.add('is-leaving');setTimeout(()=>{item.remove();if(!host.children.length)host.classList.add('hidden')},180)};
+ close.addEventListener('click',remove);const timer=setTimeout(remove,duration);
+ item.addEventListener('mouseenter',()=>clearTimeout(timer),{once:true});
+ while(host.children.length>APP_MESSAGE_SYSTEM.maxToasts)host.firstElementChild.remove();
+}
+</script>

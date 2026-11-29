@@ -1,0 +1,88 @@
+<!-- Stage 6 inert feature payload: tenant_license -->
+<script type="text/plain" data-apotek-feature="tenant_license">
+function renderLicenseWorkspaceTabs(activeTab){
+ const active=String(activeTab||'licenses').toLowerCase();
+ return `<div class="license-workspace-toolbar" role="tablist" aria-label="Navigasi Lisensi Penggunaan">
+   <button type="button" role="tab" aria-selected="${active==='licenses'?'true':'false'}" class="license-workspace-tab ${active==='licenses'?'active':''}" onclick="page('licenses')"><i data-lucide="key-round" aria-hidden="true"></i><span>Daftar Lisensi</span></button>
+   <button type="button" role="tab" aria-selected="${active==='tenants'?'true':'false'}" class="license-workspace-tab ${active==='tenants'?'active':''}" onclick="page('tenants')"><i data-lucide="store" aria-hidden="true"></i><span>Manajemen Toko</span></button>
+ </div>`;
+}
+
+async function renderTenantManagement(){
+ if(!USER?.isLicenseOwner){showToast('Manajemen Toko hanya tersedia untuk Admin Pemilik Skrip.');return;}
+
+ // Tampilkan navigasi, judul, dan skeleton segera; jangan menahan seluruh halaman
+ // sampai Apps Script selesai membaca registry tenant.
+ $('view').innerHTML=`${renderLicenseWorkspaceTabs('tenants')}
+ <div class="card section">
+  <div class="license-list-card-head">
+   <div><h3>Daftar Toko Terdaftar</h3><p class="muted">Kelola database toko, status operasional, dan detail lisensi setiap toko.</p></div>
+   <button class="btn primary license-create-trigger" type="button" onclick="openTenantCreateModal()"><i data-lucide="store" aria-hidden="true"></i><span>Daftarkan Toko Baru</span></button>
+  </div>
+  <div class="muted" role="status" aria-live="polite" style="padding:24px 8px;text-align:center">Memuat daftar toko...</div>
+ </div>`;
+ if(window.lucide?.createIcons)window.lucide.createIcons();
+
+ let tenants=[];
+ try{tenants=await call('listTenants',TOKEN)||[];}
+ catch(e){
+  if(CURRENT_PAGE&&CURRENT_PAGE!=='tenants')return;
+  $('view').innerHTML=renderLicenseWorkspaceTabs('tenants')+'<div class="card"><div class="error">'+esc(e.message)+'</div></div>';
+  return;
+ }
+ // Jangan biarkan respons lama mengganti halaman lain yang sudah dibuka.
+ if(CURRENT_PAGE&&CURRENT_PAGE!=='tenants')return;
+ const tenantTable=table(['Kode Toko','Nama Toko','Email Admin','Status','Aksi'],tenants.map(t=>{
+  const active=String(t.status).toUpperCase()==='AKTIF';
+  const code=esc(t.code);
+  const statusClass=active?'green':'red';
+  const actionClass=active?'danger':'success';
+  const statusLabel=active?'Nonaktifkan toko':'Aktifkan toko';
+  const nextStatus=active?'NONAKTIF':'AKTIF';
+  const statusIcon=active
+    ? '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>'
+    : '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>';
+  const disabled=(String(t.code).toUpperCase()==='DEFAULT'||active)?'disabled':'';
+  return '<tr><td><strong>'+code+'</strong></td>'+
+    '<td>'+esc(t.name)+'</td><td>'+esc(t.adminEmail||'-')+'</td>'+
+    '<td><span class="badge '+statusClass+'">'+esc(t.status)+'</span></td>'+
+    '<td><div class="tenant-action-group">'+
+    "<button class=\"btn icon-btn\" type=\"button\" title=\"Detail lisensi toko\" aria-label=\"Detail lisensi toko\" onclick=\"showTenantDetails('"+code+"')\">"+
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></button>'+
+    "<button class=\"btn icon-btn "+actionClass+"\" type=\"button\" title=\""+statusLabel+"\" aria-label=\""+statusLabel+"\" onclick=\"toggleTenantStatus('"+code+"','"+nextStatus+"')\">"+
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+statusIcon+'</svg></button>'+
+    "<button class=\"btn icon-btn danger\" type=\"button\" title=\"Hapus toko\" aria-label=\"Hapus toko\" "+disabled+" onclick=\"deleteTenantFromList('"+code+"')\">"+
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>'+
+    '</div></td></tr>';
+ }))
+
+ $('view').innerHTML=`${renderLicenseWorkspaceTabs('tenants')}
+ <div class="card section">
+  <div class="license-list-card-head">
+   <div><h3>Daftar Toko Terdaftar</h3><p class="muted">Kelola database toko, status operasional, dan detail lisensi setiap toko.</p></div>
+   <button class="btn primary license-create-trigger" type="button" onclick="openTenantCreateModal()"><i data-lucide="store" aria-hidden="true"></i><span>Daftarkan Toko Baru</span></button>
+  </div>
+  <div class="management-search"><label for="tenantTableSearch">🔎 Cari Toko</label><input id="tenantTableSearch" type="search" placeholder="Cari kode toko, nama toko, email admin, atau status..." oninput="filterManagementRows('tenantTableSearch','tenantTableHost')"></div>
+  <div id="tenantTableHost" class="table-wrap">${tenantTable}</div>
+ </div><div id="tenantDetailModalHost"></div>`;
+}
+
+async function renderLicenseManagement(){
+ if(!USER?.isLicenseOwner){$('view').innerHTML='<div class="card"><div class="error">Akses hanya untuk pemilik skrip.</div></div>';return;}
+ // Render shell terlebih dahulu agar navigasi dan status loading langsung terlihat.
+ $('view').innerHTML=`${renderLicenseWorkspaceTabs('licenses')}<div class="card"><div class="license-list-card-head"><div><h3>Daftar Lisensi Penggunaan</h3><p class="muted">Kelola lisensi master dan delegated, masa berlaku, serta status akses pengguna.</p></div></div><div class="muted" role="status" aria-live="polite" style="padding:24px 8px;text-align:center">Memuat daftar lisensi...</div></div>`;
+ if(window.lucide?.createIcons)window.lucide.createIcons();
+ let rows=[];try{rows=await call('listLicenses',TOKEN)||[];}catch(e){if(CURRENT_PAGE&&CURRENT_PAGE!=='licenses')return;$('view').innerHTML=renderLicenseWorkspaceTabs('licenses')+'<div class="card"><div class="error">'+esc(e.message)+'</div></div>';return;}
+ // Abaikan respons usang bila pengguna sudah berpindah menu selama request berjalan.
+ if(CURRENT_PAGE&&CURRENT_PAGE!=='licenses')return;
+ $('view').innerHTML=`${renderLicenseWorkspaceTabs('licenses')}<div class="card">
+  <div class="license-list-card-head">
+   <div><h3>Daftar Lisensi Penggunaan</h3><p class="muted">Kelola lisensi master dan delegated, masa berlaku, serta status akses pengguna.</p></div>
+   <button class="btn primary license-create-trigger" type="button" onclick="openLicenseCreateModal()"><i data-lucide="key-round" aria-hidden="true"></i><span>Tambah / Perpanjang Lisensi</span></button>
+  </div>
+  <div class="management-search"><label for="licenseTableSearch">🔎 Cari Lisensi</label><input id="licenseTableSearch" type="search" placeholder="Cari email, tipe, pembuat, tanggal, atau status..." oninput="filterManagementRows('licenseTableSearch','licenseTableHost')"></div>
+  <div id="licenseTableHost" class="table-wrap">${table(['Email','Tipe','Pembuat','Mulai','Durasi','Berakhir','Status','Aksi'],rows.map(x=>{const licenseType=String(x.LicenseType||'MASTER').toUpperCase();const isMaster=licenseType==='MASTER';return `<tr><td>${esc(x.Email)}</td><td><span class="badge ${isMaster?'green':'red'} license-type-badge">${esc(licenseType==='DELEGATED'?'Delegated':'Master')}</span></td><td>${esc(x.CreatedBy||'-')}</td><td>${esc(formatLicenseDate(x.StartDate))}</td><td>${esc(x.DurationDays)} hari</td><td>${esc(formatLicenseDate(x.ExpiryDate))}</td><td>${esc(x.Status)}</td><td class="license-actions-cell"><div class="license-actions"><button class="btn sm icon-btn license-action-btn ${String(x.Status).toUpperCase()==='AKTIF'?'danger':'success'}" type="button" title="${String(x.Status).toUpperCase()==='AKTIF'?'Nonaktifkan lisensi':'Aktifkan lisensi'}" aria-label="${String(x.Status).toUpperCase()==='AKTIF'?'Nonaktifkan lisensi':'Aktifkan lisensi'}" onclick='toggleLicense(${JSON.stringify(String(x.LicenseID||''))},${JSON.stringify(String(x.Status).toUpperCase()==='AKTIF'?'NONAKTIF':'AKTIF')})'>${apotekSvg('power')}</button><button class="btn sm icon-btn license-action-btn" type="button" title="Perpanjang lisensi" aria-label="Perpanjang lisensi" onclick="renewLicense('${esc(x.Email)}','${esc(x.LicenseID)}')">${apotekSvg('refresh-cw')}</button><button class="btn sm danger icon-btn license-action-btn" type="button" title="Hapus lisensi" aria-label="Hapus lisensi" onclick='permanentlyDeleteLicense(${JSON.stringify(String(x.LicenseID||''))},${JSON.stringify(String(x.Email||''))},${JSON.stringify(String(x.ParentLicenseID||''))})'>${apotekSvg('trash')}</button></div></td></tr>`}))}</div>
+ </div>`;
+ if(window.lucide?.createIcons)window.lucide.createIcons();
+}
+</script>

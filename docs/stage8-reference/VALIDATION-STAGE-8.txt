@@ -1,0 +1,39 @@
+STAGE 8 VALIDATION SUMMARY
+==========================
+
+Baseline: APOTEK SMART POS Modular Refactor Stage 7 package.
+Active HTML partials inspected: 35
+Inline/inert script blocks checked with Node --check: 56
+JavaScript syntax errors: 0
+Apps Script include references: 27
+Missing include partials: 0
+Static bundle unresolved include directives: 0
+Stage 7 / Stage 8 built-bundle HTML IDs: 126 / 126 (multiset unchanged)
+Stage 7 / Stage 8 built-bundle inline handlers: 63 / 63 (multiset unchanged)
+Stage 7 dependency graph + XLSX on-demand regression smoke test: PASS
+Stage 8 performance monitor smoke test: PASS
+  - constrained profile detection (2G + low memory/cores)
+  - adaptive sampling interval
+  - startup/navigation/module/asset metric recording
+  - idle task scheduling
+  - snapshot API
+Static bundle build: PASS
+Static bundle reproducibility: PASS
+Bundle SHA-256: 7e86ca6c2f5c245e991725be6257cdc9f3131a11262d16144333f2e8ab8d36eb
+Bundle size: 1,118,131 bytes
+
+IMPLEMENTATION NOTES
+- New js_performance_monitor.html loads after js_lifecycle_manager and before js_feature_loader.
+- Metrics are bounded in memory (240 general metrics, 100 resource samples).
+- No telemetry is sent to a server; resource URLs are sanitized to origin + pathname.
+- Memory sampling is conditional on performance.memory support and skipped while document is hidden.
+- Adaptive profiles use saveData, effectiveType, deviceMemory, and hardwareConcurrency hints.
+- No automatic unloading or suspension of cashier, transaction, stock, FEFO, batch, scanner, auth, API Bridge, System Health, or Integrity modules.
+- No Code.gs, API Bridge, auth/session, server contract, transaction, FEFO, batch, or scanner logic was changed.
+
+LIMITATIONS
+- No live Google Apps Script deployment or real browser/device test was performed.
+- PerformanceObserver longtask/resource support and performance.memory vary by browser.
+- deviceMemory/hardwareConcurrency/effectiveType are hints and may be absent or rounded.
+- Runtime measurements have not been collected from a production session; this stage provides instrumentation and adaptive sampling rather than claiming measured speed improvements.
+- CDN, CSP, mobile camera, offline queue, login, server API, stock, FEFO, batch, and transaction runtime tests remain outstanding.

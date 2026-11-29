@@ -1,0 +1,5 @@
+<script>window.APOTEK_PWA_MODE=true;window.ApotekPwaAssetStatus={config:"PENDING",bridge:"PENDING",updatedAt:Date.now()};</script>
+
+<script src="./pwa-config.js" onload="window.ApotekPwaAssetStatus.config='LOADED';window.ApotekPwaAssetStatus.updatedAt=Date.now()" onerror="window.ApotekPwaAssetStatus.config='FAILED';window.ApotekPwaAssetStatus.updatedAt=Date.now();console.error('[APOTEK_PWA] pwa-config.js failed to load')"></script>
+
+<script src="./api-bridge.js" onload="window.ApotekPwaAssetStatus.bridge=(window.ApotekApiBridgeStatus&&window.ApotekApiBridgeStatus.state==='READY')?'READY':'LOADED_NOT_READY';window.ApotekPwaAssetStatus.updatedAt=Date.now();console.info('[APOTEK_PWA] Bridge asset load status',window.ApotekPwaAssetStatus,window.ApotekApiBridgeStatus||null)" onerror="window.ApotekPwaAssetStatus.bridge='FAILED_TO_LOAD';window.ApotekPwaAssetStatus.updatedAt=Date.now();console.error('[APOTEK_PWA] api-bridge.js failed to load')"></script>

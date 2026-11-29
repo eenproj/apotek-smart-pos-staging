@@ -1,0 +1,71 @@
+<!-- Stage 8: Runtime Performance Monitoring & Adaptive Resource Management -->
+<script>
+(function installApotekPerformanceMonitor_(global){
+  if(global.ApotekPerformanceMonitor && global.ApotekPerformanceMonitor.version >= 1) return;
+  const MAX_METRICS=240, MAX_RESOURCES=100;
+  const metrics=[], resourceSamples=[];
+  let longTaskObserver=null, resourceObserver=null, navigationStartedAt=0, navigationPage='';
+  let sampleTimer=null, lastMemorySampleAt=0;
+  const now=()=>global.performance&&typeof global.performance.now==='function'?global.performance.now():Date.now();
+  function profile(){
+    const nav=global.navigator||{}, conn=nav.connection||nav.mozConnection||nav.webkitConnection||{};
+    const memory=Number(nav.deviceMemory)||0, cores=Number(nav.hardwareConcurrency)||0;
+    const constrained=!!conn.saveData || /(^|-)2g$|slow-2g/i.test(String(conn.effectiveType||'')) || (memory>0&&memory<=2) || (cores>0&&cores<=2);
+    return {tier:constrained?'constrained':((memory>=8&&cores>=8)?'high':'balanced'),saveData:!!conn.saveData,effectiveType:String(conn.effectiveType||'unknown'),deviceMemory:memory||null,hardwareConcurrency:cores||null,monitorIntervalMs:constrained?60000:30000};
+  }
+  function push(target,item,max){target.push(item);if(target.length>max)target.splice(0,target.length-max);}
+  function record(type,data){push(metrics,{type:String(type),at:Date.now(),...data},MAX_METRICS);}
+  function safeName(value){try{const u=new URL(value,global.location&&global.location.href||'http://localhost/');return u.origin+u.pathname;}catch(_){return String(value||'').split('?')[0].split('#')[0].slice(0,180);}}
+  function sampleMemory(){
+    const p=global.performance, mem=p&&p.memory;
+    if(!mem)return;
+    const stamp=Date.now();if(stamp-lastMemorySampleAt<25000)return;lastMemorySampleAt=stamp;
+    record('memory',{usedJSHeapSize:mem.usedJSHeapSize,totalJSHeapSize:mem.totalJSHeapSize,jsHeapSizeLimit:mem.jsHeapSizeLimit});
+  }
+  function startNavigation(page){navigationPage=String(page||'');navigationStartedAt=now();record('navigation-start',{page:navigationPage});}
+  function endNavigation(page,status){
+    if(!navigationStartedAt)return;
+    const duration=Math.max(0,now()-navigationStartedAt);
+    record('navigation-end',{page:String(page||navigationPage),status:String(status||'READY'),durationMs:Math.round(duration*100)/100});
+    navigationStartedAt=0;navigationPage='';sampleMemory();
+  }
+  function measureModule(name,duration,status){record('module-load',{name:String(name),durationMs:Math.round(Math.max(0,duration)*100)/100,status:String(status||'READY')});}
+  function measureAsset(name,duration,status){record('asset-load',{name:String(name),durationMs:Math.round(Math.max(0,duration)*100)/100,status:String(status||'READY')});}
+  function observePerformance(){
+    if(typeof global.PerformanceObserver!=='function')return;
+    try{if(PerformanceObserver.supportedEntryTypes&&PerformanceObserver.supportedEntryTypes.includes('longtask')){longTaskObserver=new PerformanceObserver(list=>{for(const e of list.getEntries())record('long-task',{durationMs:Math.round(e.duration*100)/100,startTimeMs:Math.round(e.startTime*100)/100});});longTaskObserver.observe({type:'longtask',buffered:true});}}catch(_){longTaskObserver=null;}
+    try{if(PerformanceObserver.supportedEntryTypes&&PerformanceObserver.supportedEntryTypes.includes('resource')){resourceObserver=new PerformanceObserver(list=>{for(const e of list.getEntries()){push(resourceSamples,{name:safeName(e.name),durationMs:Math.round(e.duration*100)/100,transferSize:Number(e.transferSize)||0,initiatorType:String(e.initiatorType||'unknown')},MAX_RESOURCES);}});resourceObserver.observe({type:'resource',buffered:true});}}catch(_){resourceObserver=null;}
+  }
+  function scheduleSampling(){
+    if(sampleTimer!==null)return;
+    const p=profile();
+    const run=()=>{sampleTimer=null;if(global.document&&global.document.visibilityState!=='hidden')sampleMemory();scheduleSampling();};
+    if(global.ApotekLifecycle&&typeof global.ApotekLifecycle.timeout==='function')sampleTimer=global.ApotekLifecycle.timeout(run,p.monitorIntervalMs,{scope:'app',key:'performance-monitor-sample'});
+    else sampleTimer=global.setTimeout(run,p.monitorIntervalMs);
+  }
+  function runWhenIdle(callback,options){
+    if(typeof callback!=='function')return function(){};
+    const opts=options||{};let cancelled=false,handle=null,kind='timeout';
+    const run=()=>{handle=null;if(cancelled)return;if(global.document&&global.document.visibilityState==='hidden'){handle=global.setTimeout(run,Math.max(1000,Number(opts.retryMs)||5000));return;}try{callback();}catch(error){console.warn('[APOTEK_PERF] Idle task failed:',error);}};
+    if(typeof global.requestIdleCallback==='function'&&!profile().saveData){kind='idle';handle=global.requestIdleCallback(run,{timeout:Math.max(1000,Number(opts.timeout)||3000)});}else{handle=global.setTimeout(run,Math.max(0,Number(opts.delay)||250));}
+    const cancel=()=>{cancelled=true;if(handle!==null){if(kind==='idle'&&typeof global.cancelIdleCallback==='function')global.cancelIdleCallback(handle);else global.clearTimeout(handle);handle=null;}};
+    if(global.ApotekLifecycle&&typeof global.ApotekLifecycle.track==='function')global.ApotekLifecycle.track(cancel,opts.scope||'page-transient',opts.key||null);
+    return cancel;
+  }
+  function snapshot(){
+    const nav=global.performance&&global.performance.getEntriesByType?global.performance.getEntriesByType('navigation')[0]:null;
+    const paints=global.performance&&global.performance.getEntriesByType?global.performance.getEntriesByType('paint'):[];
+    const paint={};for(const e of paints)paint[e.name]=Math.round(e.startTime*100)/100;
+    return {version:1,capturedAt:new Date().toISOString(),profile:profile(),navigation:nav?{type:nav.type,domContentLoadedMs:Math.round(nav.domContentLoadedEventEnd*100)/100,loadEventMs:Math.round(nav.loadEventEnd*100)/100,domInteractiveMs:Math.round(nav.domInteractive*100)/100}:null,paint,metrics:metrics.slice(),resources:resourceSamples.slice(),lifecycle:global.ApotekLifecycle&&global.ApotekLifecycle.stats?global.ApotekLifecycle.stats():null,loader:global.ApotekFeatureLoader&&global.ApotekFeatureLoader.status?global.ApotekFeatureLoader.status():null};
+  }
+  function clear(){metrics.length=0;resourceSamples.length=0;}
+  function onVisibility(){if(global.document&&global.document.visibilityState==='visible')sampleMemory();}
+  if(global.ApotekLifecycle&&typeof global.ApotekLifecycle.listen==='function')global.ApotekLifecycle.listen(global.document,'visibilitychange',onVisibility,{passive:true},{scope:'app',key:'performance-monitor-visibility'});
+  else if(global.document)global.document.addEventListener('visibilitychange',onVisibility,{passive:true});
+  observePerformance();
+  const api={version:1,profile,record,startNavigation,endNavigation,measureModule,measureAsset,runWhenIdle,snapshot,clear};
+  global.ApotekPerformanceMonitor=api;
+  try{const nav=global.performance&&global.performance.getEntriesByType?global.performance.getEntriesByType('navigation')[0]:null;if(nav)record('startup',{type:nav.type,domContentLoadedMs:Math.round(nav.domContentLoadedEventEnd*100)/100,loadEventMs:Math.round(nav.loadEventEnd*100)/100});}catch(_){}
+  scheduleSampling();
+})(window);
+</script>

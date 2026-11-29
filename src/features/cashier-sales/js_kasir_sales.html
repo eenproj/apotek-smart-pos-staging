@@ -1,0 +1,151 @@
+<!-- Stage 2 feature module: js_kasir_sales.html; classic global script scope retained. -->
+<script>
+function renderKasirRecentOnly(){
+ $('view').innerHTML=`<div class="card section" id="kasirRecentTransactions"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 class="kasir-card-title" style="margin:0">${apotekSvg('history')}<span>Transaksi Terbaru</span></h3><div class="muted" style="font-size:12px;margin-top:4px">Mode lihat saja — role Gudang tidak memiliki akses ke input penjualan dan pembayaran.</div></div><button class="btn sm" type="button" onclick="loadKasirRecentTransactions()">↻ Refresh</button></div><div id="kasirRecentTransactionsBody" class="muted" style="margin-top:12px">Memuat transaksi terbaru...</div></div>`;
+ void loadKasirRecentTransactions();
+}
+
+function renderKasir(){
+ const currentRole=String(USER?.role||'').toUpperCase();
+ if(currentRole==='GUDANG'){
+  if(!FEATURE_ACCESS_READY || !(FEATURE_ACCESS.GUDANG||[]).includes('kasirRecent')){
+   $('view').innerHTML='<div class="card"><div class="error">Akses Kartu Transaksi Terbaru tidak diberikan oleh Admin.</div></div>';return;
+  }
+  renderKasirRecentOnly();return;
+ }
+ const products=(DATA?.master?.produk||[]).filter(p=>String(p.Status||'AKTIF')==='AKTIF');
+ $('view').innerHTML=`<div class="grid2"><div class="card"><h3 class="kasir-card-title">${apotekSvg('receipt-text')}<span>Kasir</span></h3><div class="form-grid">
+ <div><label>Jenis Transaksi</label><select id="kJenisTransaksi" onchange="togglePrescriptionFields()"><option value="Tanpa Resep">Tanpa Resep</option><option value="Resep">Resep</option></select></div><div id="kResepWrap" class="hidden"><label>Nomor Resep</label><input id="kNoResep" maxlength="100" placeholder="Masukkan nomor resep"></div>
+ <div class="full kasir-identitas-grid"><div><label>Tanggal</label><input id="kTanggal" type="date" value="${dateInput()}"></div><div><label>No. Struk</label><input id="kStruk"></div><div><label>Pelanggan</label><input id="kCustomer" value="Umum"></div></div>
+ <div class="full"><label for="kProduk">Pilih Produk / Barcode</label><div class="kasir-product-picker"><select id="kProduk"><option value="">Pilih Nama Produk</option>${kasirProductOptionsHtml_(products)}</select><button type="button" class="btn primary kasir-camera-btn" onclick="openBarcodeScanner('kasir')" title="Scan Kamera (F2)" aria-label="Scan Kamera (F2)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="kasir-camera-icon" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 9v6M10 8v8M13 9v6M16 8v8M18 10v4"/></svg><span>Scanner</span><kbd>F2</kbd></button></div><div class="barcode-manual-row" style="margin-top:8px"><input id="kBarcodeManual" placeholder="Masukkan / tembak barcode di sini" autocomplete="off" aria-label="Barcode manual"><button class="btn" type="button" onclick="submitUnifiedBarcode($('kBarcodeManual').value,'manual-button','kasir')">Cari Barcode</button></div><div id="ucCartWarning" class="uc-cart-warning" role="status" aria-live="polite" hidden></div><div id="kResults" class="muted" style="margin-top:6px">Pilih produk, pindai barcode, atau gunakan scanner USB/Bluetooth.</div></div>
+ <div><label>Kuantitas</label><input id="kQty" type="number" min="1" value="1"></div><div><label>Harga Jual</label><input id="kHarga" type="number"></div>
+ <div class="full">${formButton('+ Tambah ke Keranjang','addCart()')}</div></div></div>
+ <div class="card"><h3 class="kasir-card-title">${apotekSvg('shopping-cart')}<span>Keranjang</span></h3><div id="cart"></div><hr><div class="kasir-cart-adjustments" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 14px"><div><label for="kDisc">Diskon (%)</label><input id="kDisc" type="number" min="0" max="100" step="0.01" value="0" inputmode="decimal" oninput="refreshKasirSummaryOnly_()"></div><div><label for="kTax">Pajak (%)</label><input id="kTax" type="number" min="0" max="100" step="0.01" value="0" inputmode="decimal" oninput="refreshKasirSummaryOnly_()"></div></div><div id="cartSummary"></div><div id="offlineQueueNotice" class="hidden" style="margin:12px 0;padding:10px;border:1px solid #f59e0b;border-radius:10px"></div><div style="margin:14px 0"><label for="kMetodePembayaran">Metode Pembayaran</label><select id="kMetodePembayaran"><option value="Cash">Cash</option><option value="Transfer">Transfer</option><option value="Qris">Qris</option></select></div><button class="btn success" style="width:100%" onclick="checkout()">POSTING PENJUALAN & CETAK STRUK</button></div></div><div class="card section" id="kasirRecentTransactions"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 class="kasir-card-title" style="margin:0">${apotekSvg('history')}<span>Transaksi Terbaru</span></h3><button class="btn sm" type="button" onclick="loadKasirRecentTransactions()">↻ Refresh</button></div><div id="kasirRecentTransactionsBody" class="muted" style="margin-top:12px">Memuat transaksi terbaru...</div></div>`;
+ $('kProduk').onchange=selectKasirFromDropdown;
+ bindKasirCartActions_();bindKasirSummaryInputs_();
+ const hasDraft=restoreKasirDraft();bindKasirDraftAutosave();
+ call('getConfig',TOKEN).then(c=>{if(!hasDraft){$('kDisc').value=c.defaultDiscount;$('kTax').value=c.taxPercent;}renderCart();scheduleKasirDraftSave()}).catch(e=>console.warn(e));
+ renderCart();updateOfflineStatus();
+ if(hasDraft&&CART.length)showToast('Draf transaksi dipulihkan ('+CART.length+' item).');
+ scheduleKasirDraftSave();
+ void loadKasirRecentTransactions();
+}
+
+function renderKasirSummary_(){
+ const host=$('cartSummary');if(!host)return;
+ const t=calculateKasirSummary_();
+ const signature=[t.subtotal,t.discount,t.tax,t.total,t.discountRate,t.taxRate].join('|');
+ if(KASIR_CART_DOM_STATE_.summarySignature===signature&&host.firstElementChild)return;
+ KASIR_CART_DOM_STATE_.summarySignature=signature;
+ host.innerHTML=`
+  <div class="cart-summary-card" role="group" aria-label="Ringkasan Keranjang">
+   <div class="cart-summary-line"><span>Subtotal</span><strong>${money(t.subtotal)}</strong></div>
+   <div class="cart-summary-line"><span>Diskon (${t.discountRate}%)</span><strong>-${money(t.discount)}</strong></div>
+   <div class="cart-summary-line"><span>Pajak (${t.taxRate}%)</span><strong>${money(t.tax)}</strong></div>
+   <div class="cart-summary-divider"></div>
+   <div class="cart-summary-line cart-summary-total"><span>Total</span><strong>${money(t.total)}</strong></div>
+  </div>`;
+}
+
+function renderKasirCartRows_(){
+ const host=$('cart');if(!host)return;
+ let tableEl=host.querySelector('table[data-kasir-cart-table]');
+ if(!tableEl){
+  host.innerHTML=`<div class="table-wrap"><table class="table" data-kasir-cart-table><thead><tr><th>Produk</th><th>Qty</th><th>Subtotal</th><th>Aksi</th></tr></thead><tbody id="kasirCartRows"></tbody></table></div>`;
+  tableEl=host.querySelector('table[data-kasir-cart-table]');KASIR_CART_DOM_STATE_.rowMap.clear();
+ }
+ const tbody=tableEl?.tBodies?.[0];if(!tbody)return;
+ const nextMap=new Map();
+ (CART||[]).forEach(item=>{
+  const key=kasirCartItemKey_(item);
+  let tr=KASIR_CART_DOM_STATE_.rowMap.get(key);
+  if(!tr)tr=createKasirCartRow_(item,key);else updateKasirCartRow_(tr,item,key);
+  nextMap.set(key,tr);
+ });
+ for(const [key,tr] of KASIR_CART_DOM_STATE_.rowMap){if(!nextMap.has(key))tr.remove();}
+ // appendChild moves only rows whose order differs; unchanged row nodes and input focus survive.
+ let position=0;for(const tr of nextMap.values()){const current=tbody.children[position]||null;if(current!==tr)tbody.insertBefore(tr,current);position++;}
+ KASIR_CART_DOM_STATE_.rowMap=nextMap;
+ if(!nextMap.size){
+  if(!tbody.querySelector('[data-kasir-cart-empty]'))tbody.innerHTML='<tr data-kasir-cart-empty><td colspan="4" class="muted">Keranjang masih kosong.</td></tr>';
+ }else{
+  const empty=tbody.querySelector('[data-kasir-cart-empty]');if(empty)empty.remove();
+ }
+}
+
+function renderCart(){
+ // Render hanya memperbarui DOM keranjang yang berubah dan ringkasan yang nilainya berubah.
+ // Penyimpanan draf sengaja dipisahkan dari jalur render.
+ if(!$('cart')||!$('cartSummary'))return;
+ renderKasirCartRows_();
+ renderKasirSummary_();
+}
+
+async function renderPenjualan(){await txPage('sales','penjualan','Daftar Penjualan',['Tanggal','NoStruk','ProdukID','Qty','HargaJual','Subtotal','MetodePembayaran','Customer','Status'],'penjualan')}
+
+async function renderReturJual(){
+ $('view').innerHTML=`<div class="card"><h3>Retur Penjualan Multi-Item + Batch</h3><div class="form-grid"><div><label>Tanggal</label><input id="rjTanggal" type="date" value="${dateInput()}"></div><div><label>No. Struk Asal</label><input id="rjStruk" onblur="loadSaleReturnItems()"></div>
+ <div><label>Produk</label>${commonProductSelect('rjProduk')}</div><div><label>Batch Asal</label><select id="rjBatch"><option>Pilih produk/no struk</option></select></div><div><label>Qty</label><input id="rjQty" type="number" min="1"></div><div><label>Pelanggan</label><input id="rjCustomer" value="Umum"></div><div class="full"><label>Alasan</label><textarea id="rjAlasan"></textarea></div><div class="full">${formButton('+ Tambah Item','addReturnSaleItem()')}</div></div><div id="rjCart"></div><br>${formButton('POSTING RETUR','saveReturJualMulti()')}</div><div id="returJualFilter"></div><div class="section" id="rjList"></div>`;
+ $('rjProduk').onchange=loadSaleReturnItems;$('returJualFilter').innerHTML=txFilterBar('returJual');loadTx('salesReturn','rjList',['Tanggal','NoStruk','ProdukID','NoBatch','Qty','Total','Customer','Alasan'],'returJual');renderSaleReturnCart();
+}
+
+function renderSaleReturnCart(){$('rjCart').innerHTML=table(['Produk','Batch','Qty','Customer','Alasan','Aksi'],RETURN_SALE_CART.map((x,i)=>`<tr><td>${esc(x.NamaProduk)}</td><td>${esc(x.NoBatch)}</td><td>${x.Qty}</td><td>${esc(x.Customer)}</td><td>${esc(x.Alasan)}</td><td><button class="btn sm danger" onclick="RETURN_SALE_CART.splice(${i},1);renderSaleReturnCart()" title="Hapus" aria-label="Hapus" type="button">🗑️</button></td></tr>`))}
+
+function renderTxRows(type,el,heads,filterKey){
+ let a=(TX_CACHE[type]||[]).filter(x=>!filterKey||txRowMatches(x,filterKey));
+ const ps=DATA.master.produk,ss=DATA.master.supplier;
+ if(type==='purchaseReturn'&&filterKey==='returBeli'){
+   const groups=new Map();a.forEach(x=>{const no=String(x.NoRetur||('RETUR-LAMA-'+x.ID));if(!groups.has(no))groups.set(no,{NoRetur:no,Tanggal:x.Tanggal,NoFaktur:x.NoFaktur||'',SupplierID:x.SupplierID,items:[]});groups.get(no).items.push(x)});
+   const list=Array.from(groups.values());window._purchaseReturnGroups=list;
+   const rows=list.map((g,i)=>{const supplier=ss.find(s=>String(s.ID)===String(g.SupplierID))||{},qty=g.items.reduce((n,x)=>n+Number(x.Qty||0),0),total=g.items.reduce((n,x)=>n+Number(x.Total||Number(x.Qty||0)*Number(x.HargaBeli||0)),0);return `<tr><td>${esc(g.NoRetur)}</td><td>${esc(formatTableDate(g.Tanggal))}</td><td>${esc(g.NoFaktur||'')}</td><td>${esc(supplier.Nama||g.SupplierID||'')}</td><td>${g.items.length} produk</td><td>${qty}</td><td>${money(total)}</td><td><button class="btn sm" onclick="showPurchaseReturnDetail('${String(g.NoRetur).replace(/'/g,"\\'")}')" title="Detail" aria-label="Detail" type="button">🔎</button> <button class="btn sm primary" onclick="printPurchaseReturn('${String(g.NoRetur).replace(/'/g,"\\'")}')" title="Cetak" aria-label="Cetak" type="button">🖨️</button></td></tr>`});
+   $(el).innerHTML=table(['No. Retur','Tanggal','Nomor Faktur','Supplier','Jumlah Produk','Total Qty','Total Retur','Aksi'],rows);const targetId=el;TABLE_VIEW_TARGETS.returBeli={id:targetId};enhanceDataTable(targetId,'returBeli');return;
+ }
+ if(type==='purchase'&&filterKey==='pembelian'){
+   const groups=new Map();
+   a.forEach(x=>{const key=[String(x.NoPesanan||''),String(x.NoFaktur||'')].join('|');if(!groups.has(key))groups.set(key,{Tanggal:x.Tanggal,NoPesanan:x.NoPesanan||'',NoFaktur:x.NoFaktur||'',SupplierID:x.SupplierID,items:[]});groups.get(key).items.push(x);});
+   const list=Array.from(groups.values());window._purchaseInvoiceGroups=list;
+   const rows=list.map((g,i)=>{const supplier=ss.find(s=>String(s.ID)===String(g.SupplierID))||{},qty=g.items.reduce((n,x)=>n+Number(x.Qty||0),0),total=g.items.reduce((n,x)=>n+Number(x.Total||Number(x.Qty||0)*Number(x.HargaBeli||0)),0);return `<tr><td>${esc(formatTableDate(g.Tanggal))}</td><td>${esc(g.NoPesanan||'—')}</td><td>${esc(g.NoFaktur||'')}</td><td>${esc(supplier.Nama||g.SupplierID||'')}</td><td>${g.items.length} produk</td><td>${qty}</td><td>${money(total)}</td><td><button class="btn sm" onclick="showPurchaseInvoiceDetail(${i})" title="Detail" aria-label="Detail" type="button">🔎</button> <button class="btn sm primary" onclick="openPurchaseReturnFromInvoice(${i})" title="Retur Pembelian" aria-label="Retur Pembelian" type="button">${apotekSvg('rotate-ccw')}</button></td></tr>`;});
+   const purchaseSummary=TX_PAGE_META.purchase?.summary||{};
+   const purchaseSummaryTotal=Number(purchaseSummary.total||0);
+   const purchaseProductCount=Number(purchaseSummary.products||0);
+   const purchaseBatchCount=Number(purchaseSummary.batches||0);
+   const pf=TX_FILTERS.pembelian||{},purchasePeriod=formatSummaryPeriod(pf.from,pf.to);
+   const purchaseSummaryHtml=`<div class="purchase-summary-bar has-batches" role="group" aria-label="Ringkasan faktur pembelian"><div class="purchase-summary-item period"><span>Periode</span><strong>${esc(purchasePeriod)}</strong></div><div class="purchase-summary-item"><span>Total Pembelian</span><strong>${money(purchaseSummaryTotal)}</strong></div><div class="purchase-summary-item"><span>Jumlah Transaksi</span><strong>${Number(purchaseSummary.transactions||0).toLocaleString('id-ID')}</strong></div><div class="purchase-summary-item"><span>Jumlah Produk</span><strong>${purchaseProductCount.toLocaleString('id-ID')}</strong></div><div class="purchase-summary-item"><span>Jumlah Batch</span><strong>${purchaseBatchCount.toLocaleString('id-ID')}</strong></div></div>`;
+   $(el).innerHTML=table(['Tanggal','No. Surat Pesanan','No. Faktur','Supplier','Jumlah Produk','Total Qty','Grand Total','Aksi'],rows)+purchaseSummaryHtml;
+   TABLE_VIEW_TARGETS.pembelian={id:el};enhanceDataTable(el,'pembelian');return;
+ }
+ if(type==='sales'&&filterKey==='penjualan'){
+   const makeSalesGroups=source=>{const groups=new Map();source.forEach(x=>{const date=String(x.Tanggal||'').slice(0,10),no=String(x.NoStruk||''),customer=String(x.Customer||''),metode=normalizePaymentMethod(x.MetodePembayaran);const key=[date,no,customer,metode].join('|');if(!groups.has(key))groups.set(key,{Tanggal:x.Tanggal,NoStruk:x.NoStruk,Customer:x.Customer,MetodePembayaran:metode,JenisTransaksi:x.JenisTransaksi||'Tanpa Resep',NoResep:x.NoResep||'',items:[]});groups.get(key).items.push(x);});return Array.from(groups.values());};
+   const chosenType=(TX_FILTERS.penjualan||{}).jenisTransaksi||'';
+   let list=makeSalesGroups(a);if(chosenType)list=list.filter(g=>String(g.JenisTransaksi||'Tanpa Resep').toLowerCase()===chosenType.toLowerCase());
+   const salesSummary=TX_PAGE_META.sales?.summary||{};
+   const summaryTotal=Number(salesSummary.total||0);
+   const salesTransactionCount=Number(salesSummary.transactions||0);
+   const productCount=Number(salesSummary.products||0);
+   const f=TX_FILTERS.penjualan||{},periodLabel=formatSummaryPeriod(f.from,f.to);
+   const summaryHtml=`<div class="sales-summary-bar" role="group" aria-label="Ringkasan penjualan sesuai filter"><div class="sales-summary-item sales-summary-period"><span class="sales-summary-label">Periode</span><strong>${esc(periodLabel)}</strong></div><div class="sales-summary-item"><span class="sales-summary-label">Total Penjualan</span><strong>${money(summaryTotal)}</strong></div><div class="sales-summary-item"><span class="sales-summary-label">Jumlah Transaksi</span><strong>${salesTransactionCount.toLocaleString('id-ID')}</strong></div><div class="sales-summary-item"><span class="sales-summary-label">Jumlah Produk</span><strong>${productCount.toLocaleString('id-ID')}</strong></div></div>`;
+   const rows=list.map((g,i)=>{const gross=g.items.reduce((n,x)=>n+Number(x.Subtotal||0),0),discount=g.items.reduce((n,x)=>n+Number(x.Discount||0),0),tax=g.items.reduce((n,x)=>n+Number(x.Tax||0),0),grand=g.items.reduce((n,x)=>n+Number(x.GrandTotal??(Number(x.Subtotal||0)-Number(x.Discount||0)+Number(x.Tax||0))),0),qty=g.items.reduce((n,x)=>n+Number(x.Qty||0),0);g.SubTotal=gross;g.DiscountTotal=discount;g.TaxTotal=tax;g.GrandTotal=grand;g.PersenDiskon=gross?discount/gross*100:0;g.PersenPajak=(gross-discount)?tax/(gross-discount)*100:0;const statuses=[...new Set(g.items.map(x=>String(x.Status||'').trim()).filter(Boolean))];const status=statuses.length===1?statuses[0]:statuses.join(', ')||'—';const isPosted=g.items.some(x=>String(x.Status||'').toUpperCase()==='POSTED');const detail=`${canShowTransactionAction('salesDetailAction')?`<button class="btn sm" onclick="showSaleGroupDetail(${i})" title="Detail" aria-label="Detail" type="button">🔎</button>`:''} ${canShowTransactionAction('salesKebabAction')?`<details class="kebab-menu"><summary class="btn sm" aria-label="Aksi transaksi" title="Aksi transaksi">⋮</summary><div class="kebab-menu-pop"><button type="button" onclick="reprintSaleReceipt(${i})">🖨️ Cetak Ulang Struk</button>${isPosted?`<button type="button" onclick="openSaleReturnModal(${i})">${apotekSvg('rotate-ccw')} Retur</button><button type="button" class="danger-text" onclick="cancelSaleFromList(${i})">${apotekSvg('x-circle')} Batalkan</button>`:`<button type="button" disabled>Transaksi dibatalkan</button>`}</div></details>`:''}`;return `<tr><td>${esc(formatTableDate(g.Tanggal))}</td><td>${esc(g.NoStruk||'')}</td><td>${esc(g.Customer||'')}</td><td>${esc(g.JenisTransaksi||'Tanpa Resep')}</td><td>${esc(String(g.JenisTransaksi||'').toLowerCase()==='resep'?(g.NoResep||'—'):'—')}</td><td>${esc(normalizePaymentMethod(g.MetodePembayaran))}</td><td>${g.items.length} produk</td><td>${money(grand)}</td><td>${detail}</td></tr>`;});
+   window._salesGrouped=list;
+   $(el).innerHTML=table(['Tanggal','NoStruk','Customer','Jenis Transaksi','No. Resep','Metode Pembayaran','Jumlah Produk','Total Penjualan','Aksi'],rows)+summaryHtml;
+   enhanceDataTable(el,'penjualan');
+   return;
+ }
+ const renderCell=(x,h)=>{
+   if(type==='plan'&&String(h).toLowerCase()==='status'){
+     let status=String(x[h]??'').trim();
+     const wrapped=status.match(/^<span\b[^>]*>([\s\S]*?)<\/span>$/i);
+     if(wrapped)status=wrapped[1].replace(/<[^>]*>/g,'').trim();
+     status=status.replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&amp;/gi,'&').replace(/<[^>]*>/g,'').trim().toUpperCase()||'RENCANA';
+     const cls=({RENCANA:'red',DIPESAN:'yellow',DIBATALKAN:'red',SELESAI:'green',POSTED:'green'})[status]||'blue';
+     return `<td><span class=\"badge ${cls}\">${esc(status)}</span></td>`;
+   }
+   const value=h==='ProdukID'?(ps.find(p=>p.ID===x[h])||{}).NamaProduk||x[h]:h==='SupplierID'?(ss.find(p=>p.ID===x[h])||{}).Nama||x[h]:['HargaBeli','HargaJual','Subtotal','Total','Laba'].includes(h)?money(x[h]):(['Tanggal','Expired','TanggalFaktur','TanggalRetur'].includes(h)?formatTableDate(x[h]):h==='MetodePembayaran'?normalizePaymentMethod(x[h]):x[h]);
+   return `<td>${esc(value)}</td>`;
+ };
+ $(el).innerHTML=table(heads,a.map(x=>`<tr>${heads.map(h=>renderCell(x,h)).join('')}</tr>`));
+ const targetKey=filterKey||({plan:'rencana',purchase:'pembelian',purchaseReturn:'returBeli',sales:'penjualan',salesReturn:'returJual'}[type]||type);
+ const targetId=el;TABLE_VIEW_TARGETS[targetKey]={id:targetId};enhanceDataTable(targetId,targetKey);
+}
+
+async function renderTxList(key){const map={rencana:['plan','rencanaList',['Tanggal','ProdukID','SupplierID','Qty','SisaStok','HargaBeli','Status']],pembelian:['purchase','bList',['Tanggal','NoFaktur','ProdukID','SupplierID','NoBatch','Qty','Expired','HargaBeli','Total']],returBeli:['purchaseReturn','rbList',['NoRetur','Tanggal','NoFaktur','ProdukID','SupplierID','NoBatch','Qty','Expired','HargaBeli','Total','Alasan']],penjualan:['sales','txlist',['Tanggal','NoStruk','ProdukID','Qty','HargaJual','Subtotal','MetodePembayaran','Customer','Status']],returJual:['salesReturn','rjList',['Tanggal','NoStruk','ProdukID','NoBatch','Qty','Total','Customer','Alasan']]};const v=map[key];if(v)await loadTx(v[0],v[1],v[2],key)}
+</script>

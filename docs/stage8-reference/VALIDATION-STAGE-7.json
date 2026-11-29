@@ -1,0 +1,29 @@
+{
+  "stage": "7",
+  "html_partials": 34,
+  "inline_script_blocks_checked": 54,
+  "javascript_syntax_errors": [],
+  "apps_script_includes": 26,
+  "missing_includes": [],
+  "unresolved_includes_in_bundle": 0,
+  "html_ids_baseline_vs_bundle": [
+    558,
+    558
+  ],
+  "html_id_multiset_added_removed": [
+    0,
+    0
+  ],
+  "inline_handlers_baseline_vs_bundle": [
+    438,
+    438
+  ],
+  "inline_handler_multiset_added_removed": [
+    0,
+    0
+  ],
+  "xlsx_eager_script_tags": 0,
+  "xlsx_on_demand_asset_definitions": 1,
+  "loader_smoke_test": "PASS",
+  "static_bundle_sha256": "78a72a7a795f5e15cc673d27237b0a531703e29477a74518fa8d3c530d5a0786"
+}

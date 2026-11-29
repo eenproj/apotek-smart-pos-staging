@@ -1,0 +1,122 @@
+<!-- Stage 6 inert feature payload: master_data -->
+<script type="text/plain" data-apotek-feature="master_data">
+function renderProduk(){
+ const cats=[...(DATA.master.kategori||[])].sort((x,y)=>String(x.Nama||'').localeCompare(String(y.Nama||''),'id',{sensitivity:'base'}));
+ $('view').innerHTML=`<div class="toolbar product-toolbar" style="align-items:center;gap:10px;flex-wrap:wrap">
+   <div class="product-search-wrap"><input id="productSearch" aria-label="Cari produk" type="search" value="${esc(PRODUCT_SEARCH)}" placeholder="Cari kode, nama, barcode..." autocomplete="off" oninput="PRODUCT_SEARCH=this.value;debounceTask('product-search',()=>loadProductTablePage(1),320)"></div>
+   <div class="product-filter-wrap"><select id="productCategoryFilter" aria-label="Filter kategori" onchange="PRODUCT_CATEGORY_FILTER=this.value;loadProductTablePage(1)"><option value="">Semua Kategori</option>${cats.map(c=>`<option value="${esc(c.ID)}" ${String(c.ID)===String(PRODUCT_CATEGORY_FILTER)?'selected':''}>${esc(c.Nama||'Tanpa Kategori')}</option>`).join('')}</select></div>
+   <div class="product-filter-wrap"><select id="productTypeFilter" aria-label="Filter jenis obat" onchange="PRODUCT_TYPE_FILTER=this.value;loadProductTablePage(1)"><option value="">Semua Jenis Obat</option>${['Bebas','Bebas Terbatas','Keras','Narkotika','Psikotropika'].map(t=>`<option value="${t}" ${PRODUCT_TYPE_FILTER===t?'selected':''}>${t}</option>`).join('')}</select></div>
+   <div class="product-quick-actions">
+    <button type="button" class="btn" onclick="exportProductData()"><i data-lucide="file-spreadsheet"></i><span>Ekspor</span></button>
+    <button type="button" class="btn" onclick="downloadProductTemplate()"><i data-lucide="download"></i><span>Template</span></button>
+    <button type="button" class="btn" onclick="$('productExcelFile').click()"><i data-lucide="upload"></i><span>Impor Excel</span></button>
+    <button type="button" class="btn primary" onclick="productForm()"><i data-lucide="plus"></i><span>Tambah Obat</span></button>
+   </div>
+   <input id="productExcelFile" type="file" accept=".xlsx,.xls" style="display:none" onchange="uploadProductTemplate(this.files[0])">
+ </div>
+ <div id="productTableCount" class="muted" style="margin:8px 0 12px">Memuat data produk...</div>
+ <div class="section" id="view_produk">${table(['Kode','Barcode','Nama','Kategori','Satuan','Jenis Obat','Harga Beli','Harga Jual','Sifat','Min.','Rak','Status','Aksi'],[])}</div>
+ <div id="productTablePager"></div>`;
+ if(window.lucide?.createIcons)window.lucide.createIcons();
+ void loadProductTablePage(1);
+}
+
+function renderSimpleMaster(type){
+ const a=DATA.master[type];
+ $('view').innerHTML=`<div class="toolbar"><button class="btn primary" onclick="simpleForm('${type}')">+ Tambah</button></div><div class="section">${table(['Nama','Status','Aksi'],a.map(x=>`<tr><td>${esc(x.Nama)}</td><td><span class="badge ${x.Status==='AKTIF'?'green':'red'}">${x.Status}</span></td><td><button class="btn sm" onclick='simpleForm("${type}",${JSON.stringify(x)})' title="Edit" aria-label="Edit" type="button">${apotekSvg('edit')}</button> <button class="btn sm danger" onclick="delMaster('${type}','${x.ID}')" title="Hapus" aria-label="Hapus" type="button">🗑️</button></td></tr>`))}</div>`;
+}
+
+function renderSupplier(){
+ const a=DATA.master.supplier;
+ $('view').innerHTML=`<div class="toolbar"><button class="btn primary" onclick="supplierForm()">+ Tambah Supplier</button></div><div class="section">${table(['ID Supplier','Nama','Kontak','Telepon','Alamat','Email','Status','Aksi'],a.map(x=>`<tr><td>${esc(x.IDSupplier)}</td><td>${esc(x.Nama)}</td><td>${esc(x.Kontak)}</td><td>${esc(x.Telepon)}</td><td>${esc(x.Alamat)}</td><td>${esc(x.Email)}</td><td>${x.Status}</td><td><button class="btn sm" onclick='supplierForm(${JSON.stringify(x)})' title="Edit" aria-label="Edit" type="button">${apotekSvg('edit')}</button> <button class="btn sm danger" onclick="delMaster('supplier','${x.ID}')" title="Hapus" aria-label="Hapus" type="button">🗑️</button></td></tr>`))}</div>`;
+}
+
+function renderInventoryTable(rows){
+ const host=$('view_stok');if(!host)return;
+ const headers=['Produk','Kode','Kategori','Batch','Qty','Satuan','Status','Kadaluarsa','Lokasi Penyimpanan','Aksi'];
+ const htmlRows=rows.map(x=>`<td>${esc(x.NamaProduk)}</td><td>${esc(x.KodeProduk)}</td><td>${esc(x.Kategori)}</td><td>${esc(x.NoBatch)}</td><td>${x.Qty}</td><td>${esc(x.Satuan)}</td><td><span class="badge ${x.StatusStok==='POSITIF'?'green':x.StatusStok==='NEGATIF'?'red':x.StatusStok==='NORMAL'?'blue':'yellow'}">${x.StatusStok}</span></td><td>${esc(x.Expired)}</td><td>${esc([x.LokasiRak,x.LokasiDetail].filter(Boolean).join(', ')||'-')}</td><td>${hasClientFeatureAccess('stokKebabAction')?`<details class="kebab-menu"><summary class="btn sm" title="Opsi stok produk" aria-label="Opsi stok produk">⋮</summary><div class="kebab-menu-pop"><button type="button" onclick="openPurchasePlanFromStock('${String(x.ProdukID).replace(/'/g, "\\'")}',${Number(x.TotalQty||0)},${Number(x.HargaBeli||0)})">🛒 Beli / Rencana Pembelian</button><button type="button" onclick="startOpnameForProduct('${String(x.ProdukID).replace(/'/g, "\\'")}','${encodeURIComponent(String(x.NoBatch||''))}','${encodeURIComponent(String(x.Expired||''))}')">🔎 Stok Opname</button><button type="button" onclick="editBatchLocation('${String(x.ID).replace(/'/g, "\\'")}','${encodeURIComponent(String(x.LokasiDetail||''))}')">📍 Atur Lokasi Batch</button><button type="button" class="danger-text" onclick="delMaster('produk','${String(x.ProdukID).replace(/'/g, "\\'")}')">🗑️ Hapus Produk</button></div></details>`:'—'}</td>`);
+ renderVirtualTable(host,headers,htmlRows,{rowHeight:56,viewportHeight:560});
+}
+
+function renderInventoryPager(){
+ const pager=$('inventoryPager'),meta=STOK_PAGE_META;if(!pager||!meta)return;
+ const p=Number(meta.page||1),pages=Math.max(1,Number(meta.totalPages)||1),total=Number(meta.totalRecords||0),size=Number(meta.pageSize||STOK_PAGE_SIZE);
+ pager.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0"><label class="muted">Tampilkan <select style="width:auto" onchange="STOK_PAGE_SIZE=Number(this.value)||25;applyInventoryFilters(1)"><option value="10" ${STOK_PAGE_SIZE===10?'selected':''}>10</option><option value="25" ${STOK_PAGE_SIZE===25?'selected':''}>25</option><option value="50" ${STOK_PAGE_SIZE===50?'selected':''}>50</option><option value="100" ${STOK_PAGE_SIZE===100?'selected':''}>100</option></select> baris</label><div style="display:flex;align-items:center;gap:8px"><button class="btn sm" ${p<=1?'disabled':''} onclick="applyInventoryFilters(${p-1})">‹ Prev</button><span class="muted">Halaman ${p} / ${pages}</span><button class="btn sm" ${p>=pages?'disabled':''} onclick="applyInventoryFilters(${p+1})">Next ›</button></div></div>`;
+}
+
+async function renderStok(){
+ const renderId=++STOK_RENDER_SEQUENCE;
+ const now=Date.now();
+ const inventoryFresh=false;
+ const salesFresh=STOK_SALES_PRODUCT_IDS_CACHE instanceof Set&&now-STOK_SALES_CACHE_AT<60000;
+
+ // Kedua sumber data yang independen dimuat bersamaan. Cache singkat inventory
+ // mencegah request getInventory berulang saat pengguna mengetik/mengubah filter.
+ const inventoryPromise=inventoryFresh
+   ?Promise.resolve(STOK_INVENTORY_CACHE)
+   :call('getInventoryPage',TOKEN,1,STOK_PAGE_SIZE,{q:INVENTORY_SEARCH,expiry:INVENTORY_EXPIRY_FILTER,status:INVENTORY_STATUS_FILTER,lowStock:INVENTORY_LOW_STOCK_ONLY}).then(result=>{
+      STOK_PAGE_META=result||null;STOK_INVENTORY_CACHE=Array.isArray(result?.rows)?result.rows:[];
+      STOK_INVENTORY_CACHE_AT=Date.now();return STOK_INVENTORY_CACHE;
+    });
+ const salesPromise=salesFresh
+   ?Promise.resolve(STOK_SALES_PRODUCT_IDS_CACHE)
+   :(async()=>{
+      // Endpoint khusus hanya mengirim ID produk unik dari transaksi POSTED;
+      // frontend tidak lagi mengunduh seluruh riwayat transaksi penjualan.
+      const summary=await call('getSoldProductIds',TOKEN);
+      const ids=new Set((summary&&Array.isArray(summary.productIds)?summary.productIds:[])
+        .filter(id=>id!==''&&id!==null&&id!==undefined).map(String));
+      STOK_SALES_PRODUCT_IDS_CACHE=ids;
+      STOK_SALES_CACHE_AT=Date.now();
+      return ids;
+    })();
+
+ let a,soldProductIdsAll;
+ const settled=await Promise.allSettled([inventoryPromise,salesPromise]);
+ if(settled[0].status==='fulfilled')a=settled[0].value;
+ else if(Array.isArray(STOK_INVENTORY_CACHE))a=STOK_INVENTORY_CACHE;
+ else throw settled[0].reason;
+ // Ringkasan produk terjual bersifat tambahan; kegagalannya tidak menghalangi
+ // tampilan persediaan, tetapi tidak menyimpan cache kosong seolah-olah valid.
+ if(settled[1].status==='fulfilled')soldProductIdsAll=settled[1].value;
+ else soldProductIdsAll=STOK_SALES_PRODUCT_IDS_CACHE instanceof Set?STOK_SALES_PRODUCT_IDS_CACHE:new Set();
+ // Abaikan hasil render yang sudah tertinggal akibat pengguna berpindah halaman
+ // atau memicu render baru sebelum request sebelumnya selesai.
+ if(renderId!==STOK_RENDER_SEQUENCE||!$('view'))return;
+
+ const activeMasterProducts=(DATA?.master?.produk||[]).filter(p=>String(p.Status||'AKTIF').trim().toUpperCase()==='AKTIF');
+ const activeProductIds=new Set(activeMasterProducts.map(p=>String(p.ID)));
+ const soldProductIds=new Set();
+ soldProductIdsAll.forEach(id=>{if(activeProductIds.has(String(id)))soldProductIds.add(String(id));});
+ const unsoldProductCount=Math.max(0,activeProductIds.size-soldProductIds.size);
+ const potentialLossIds=new Set(activeMasterProducts.filter(p=>Number(p.HargaJual||0)>0&&Number(p.HargaJual||0)<Number(p.HargaBeli||0)).map(p=>String(p.ID)));
+ const negativeProductCount=Number(STOK_PAGE_META?.summary?.negativeProducts||0);
+ const stockConditionSummary=`<div class="stock-condition-summary-bar" role="group" aria-label="Ringkasan kondisi produk"><h4 class="stock-condition-title">Kondisi Produk</h4><div class="stock-condition-item"><span>Produk Dijual</span><strong>${soldProductIds.size.toLocaleString('id-ID')} produk</strong></div><div class="stock-condition-item"><span>Produk Tidak Dijual</span><strong>${unsoldProductCount.toLocaleString('id-ID')} produk</strong></div><div class="stock-condition-item"><span>Produk Berpotensi Rugi <span class="metric-info" title="Harga jual master lebih rendah daripada harga beli master">i</span></span><strong>${potentialLossIds.size.toLocaleString('id-ID')} produk</strong></div><div class="stock-condition-item"><span>Produk Stok Negatif <span class="metric-info" title="Memiliki setidaknya satu batch dengan status stok negatif">i</span></span><strong>${negativeProductCount.toLocaleString('id-ID')} produk</strong></div></div>`;
+ const filtered=a||[];
+ $('view').innerHTML=`<div class="toolbar" style="align-items:end;gap:10px;flex-wrap:wrap">
+   <div style="flex:1;min-width:280px"><label>🔎 Pencarian</label><input id="inventorySearch" type="search" value="${esc(INVENTORY_SEARCH)}" placeholder="Cari nama, kode, barcode, kategori, atau rak..." autocomplete="off" oninput="INVENTORY_SEARCH=this.value;debounceTask('inventory-filter',applyInventoryFilters,300)" style="width:100%;box-sizing:border-box"></div>
+   <div style="min-width:220px"><label>Filter Kadaluarsa</label><select id="inventoryExpiryFilter" onchange="INVENTORY_EXPIRY_FILTER=this.value;applyInventoryFilters()" style="width:100%;box-sizing:border-box">
+     <option value="expired" ${INVENTORY_EXPIRY_FILTER==='expired'?'selected':''}>Sudah Kadaluarsa</option>
+     <option value="90d" ${INVENTORY_EXPIRY_FILTER==='90d'?'selected':''}>Expired dalam 90 Hari</option>
+     <option value="3m" ${INVENTORY_EXPIRY_FILTER==='3m'?'selected':''}>Expired dalam 3 Bulan</option>
+     <option value="6m" ${INVENTORY_EXPIRY_FILTER==='6m'?'selected':''}>Expired dalam 6 Bulan</option>
+     <option value="1y" ${INVENTORY_EXPIRY_FILTER==='1y'?'selected':''}>Expired dalam 1 Tahun</option>
+     <option value="all" ${INVENTORY_EXPIRY_FILTER==='all'?'selected':''}>Semua Stok</option>
+   </select></div>
+   <div style="min-width:180px"><label>Filter Status Stok</label><select id="inventoryStatusFilter" onchange="INVENTORY_STATUS_FILTER=this.value;applyInventoryFilters()" style="width:100%;box-sizing:border-box">
+     <option value="all" ${INVENTORY_STATUS_FILTER==='all'?'selected':''}>Semua Status</option>
+     <option value="POSITIF" ${INVENTORY_STATUS_FILTER==='POSITIF'?'selected':''}>Positif</option>
+     <option value="NEGATIF" ${INVENTORY_STATUS_FILTER==='NEGATIF'?'selected':''}>Negatif</option>
+     <option value="KOSONG" ${INVENTORY_STATUS_FILTER==='KOSONG'?'selected':''}>Kosong</option>
+     <option value="NORMAL" ${INVENTORY_STATUS_FILTER==='NORMAL'?'selected':''}>Normal</option>
+   </select></div>
+   <button class="btn sm" onclick="INVENTORY_SEARCH='';INVENTORY_EXPIRY_FILTER='all';INVENTORY_STATUS_FILTER='all';INVENTORY_LOW_STOCK_ONLY=false;if($('inventorySearch'))$('inventorySearch').value='';applyInventoryFilters(1)" title="Reset" aria-label="Reset" type="button">↺</button>
+ </div>
+ <div id="inventoryCount" class="muted" style="margin:8px 0 12px">Memuat persediaan...</div>
+ <div class="section" id="view_stok"></div><div id="inventoryPager"></div>${stockConditionSummary}`;
+ renderInventoryTable(filtered);renderInventoryPager();
+ const initialTotal=Number(STOK_PAGE_META?.totalRecords||0),initialPage=Number(STOK_PAGE_META?.page||1),initialSize=Number(STOK_PAGE_META?.pageSize||STOK_PAGE_SIZE);
+ if($('inventoryCount'))$('inventoryCount').textContent=`Menampilkan ${initialTotal?((initialPage-1)*initialSize+1):0}–${Math.min(initialPage*initialSize,initialTotal)} dari ${initialTotal} baris batch persediaan.`;
+ const input=$('inventorySearch'); if(input&&document.activeElement?.id==='inventorySearch'){input.focus();input.setSelectionRange(input.value.length,input.value.length);}
+}
+</script>

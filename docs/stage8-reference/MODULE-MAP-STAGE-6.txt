@@ -1,0 +1,23 @@
+STAGE 6 MODULE MAP
+
+index.html
+  js_head, css_global, js_bootstrap, layout
+  js_lifecycle_manager
+  js_feature_loader                 [new; eager small loader]
+  js_global_core                    [eager]
+  shared formatting/dialogs/dom/tables [eager]
+  lazy inert payloads:
+    js_dashboard                    -> dashboard
+    js_master_data                  -> master_data
+    js_users_access                 -> users_access
+    js_tenant_license               -> tenant_license
+    js_procurement                  -> procurement
+    js_reports_audit                -> reports_audit
+    js_profile_settings             -> profile_settings
+  eager safety/cross-feature modules:
+    js_kasir_sales, js_inventory_stock, js_scanner_printer
+    js_system_health_menu, js_password_reset, js_system_health
+    js_integrity_engine
+  js_runtime_bootstrap              [last]
+
+Route map is defined in js_feature_loader.html.

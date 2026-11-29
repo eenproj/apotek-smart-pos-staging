@@ -1,0 +1,90 @@
+<!-- Stage 6 inert feature payload: reports_audit -->
+<script type="text/plain" data-apotek-feature="reports_audit">
+function renderAuditLog(){
+ if(String(USER?.role||'').toUpperCase()!=='ADMIN'){
+   $('view').innerHTML='<div class="card"><h3>Audit Log</h3><div class="error">Halaman ini hanya tersedia untuk Admin.</div></div>';
+   return;
+ }
+ $('view').innerHTML=`<div class="card">
+   <div class="toolbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+     <div><h3 style="margin:0">🧾 Audit Log</h3><div class="muted" style="margin-top:5px">Pengelolaan riwayat aktivitas, masa penyimpanan, dan cadangan audit.</div></div>
+   </div>
+   <div class="audit-tabs" role="tablist" aria-label="Menu Audit Log">
+     <button type="button" id="auditTabActivity" class="audit-tab is-active" role="tab" aria-selected="true" aria-controls="auditActivityPanel" onclick="switchAuditLogTab('activity')">
+       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-3m4 3V7m4 8v-5"/></svg>
+       <span>Aktivitas Log</span>
+     </button>
+     <button type="button" id="auditTabRetention" class="audit-tab" role="tab" aria-selected="false" aria-controls="auditRetentionPanel" onclick="switchAuditLogTab('retention')">
+       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M3 12h3m12 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/><circle cx="12" cy="12" r="4"/></svg>
+       <span>Retensi &amp; Cadangan</span>
+     </button>
+   </div>
+   <section id="auditActivityPanel" role="tabpanel" style="padding-top:14px">
+     <div class="toolbar" style="display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap">
+       <button class="btn primary" type="button" onclick="loadAuditLog()">↻ Muat Ulang</button>
+     </div>
+     <div class="form-grid" style="margin-top:10px">
+       <div><label>Cari aktivitas</label><input id="auditSearch" type="search" placeholder="Cari pengguna, aksi, modul, detail..." oninput="filterAuditLog()"></div>
+       <div><label>Filter pengguna</label><select id="auditUser" onchange="filterAuditLog()"><option value="">Semua pengguna</option></select></div>
+       <div><label>Filter aksi</label><select id="auditAction" onchange="filterAuditLog()"><option value="">Semua aksi</option></select></div>
+       <div><label>Dari tanggal</label><input id="auditFrom" type="date" onchange="filterAuditLog()"></div>
+       <div><label>Sampai tanggal</label><input id="auditTo" type="date" onchange="filterAuditLog()"></div>
+     </div>
+     <div id="auditSummary" class="muted" style="margin:12px 0">Memuat aktivitas...</div>
+     <div id="auditTableHost" class="table-wrap"><div class="muted" style="padding:20px;text-align:center">Memuat aktivitas log...</div></div>
+   </section>
+   <section id="auditRetentionPanel" role="tabpanel" hidden style="padding-top:14px">
+     <div id="auditRetentionHost" class="muted" style="padding:14px 0">Memuat pengaturan penyimpanan...</div>
+   </section>
+ </div>
+ ${USER?.isLicenseOwner?`<div class="card" style="margin-top:14px">
+   <div class="toolbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+     <div><h3 style="margin:0">Integritas Transaksi &amp; Rekonsiliasi</h3><div class="muted" style="margin-top:5px">Memeriksa transaksi yang proses penulisannya terhenti serta kecocokan referensi transaksi dan kartu stok.</div></div>
+     <button class="btn primary" type="button" onclick="runTransactionIntegrityCheck()">Periksa Integritas</button>
+   </div>
+   <div id="txIntegrityHost" class="muted" style="padding:14px 0">Pilih Periksa Integritas untuk menjalankan pemeriksaan.</div>
+ </div>`:''}`;
+ switchAuditLogTab(AUDIT_LOG_ACTIVE_TAB||'activity');
+ loadAuditLog();
+}
+
+function renderAuditBackupHistory(){
+ const host=$('auditBackupHistoryHost');if(!host)return;
+ const q=String($('auditBackupSearch')?.value||'').toLowerCase();
+ const rows=AUDIT_BACKUP_HISTORY_CACHE.filter(x=>String(x.name||'').toLowerCase().includes(q));
+ if(!rows.length){host.innerHTML='<div class="muted" style="padding:18px;text-align:center">Belum ada file cadangan atau tidak ada hasil pencarian.</div>';return;}
+ host.innerHTML='<div style="overflow-x:auto"><table class="audit-backup-table"><thead><tr><th>Nama File Cadangan</th><th>Tanggal Pembuatan</th><th>Ukuran File</th><th>Jenis</th><th>Aksi</th></tr></thead><tbody>'+
+ rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.created||'-')+'</td><td>'+esc(x.size||'-')+'</td><td>'+esc(x.type||'Otomatis')+'</td><td><button class="audit-backup-action" onclick="downloadStoredAuditBackup(&quot;'+esc(x.id)+'&quot;)">⇩ Unduh</button><button class="audit-backup-action delete" onclick="deleteStoredAuditBackup(&quot;'+esc(x.id)+'&quot;)">▤ Hapus</button></td></tr>').join('')+
+ '</tbody></table></div>';
+}
+
+async function renderLaporan(){
+ $('view').innerHTML=`<div class="card"><div class="toolbar"><h3 style="margin:0">Laporan &amp; Kartu Stok</h3></div><div class="form-grid">
+ <div><label>Jenis Laporan</label><select id="repType" onchange="REPORT_PREVIEW_PAGE=1;loadReportPreview()"><option value="stockcard">Kartu Stok</option><option value="finance">Keuangan (Laba-Rugi)</option><option value="purchase">Pembelian</option><option value="sales">Penjualan</option><option value="stock">Persediaan</option><option value="negative">Stok Negatif</option><option value="expired">Stok Kadaluarsa</option><option value="returns">Retur</option><option value="pricehistory">Riwayat Harga (Price History Report)</option></select></div>
+ <div><label>Periode Dari</label><input id="repFrom" type="date" onchange="REPORT_PREVIEW_PAGE=1;loadReportPreview()"></div><div><label>Periode Sampai</label><input id="repTo" type="date" onchange="REPORT_PREVIEW_PAGE=1;loadReportPreview()"></div>
+ <div><label>Produk</label><select id="repProduct" onchange="REPORT_PREVIEW_PAGE=1;loadReportPreview()"><option value="">Semua</option>${opts(DATA.master.produk,'ID','NamaProduk')}</select></div>
+ <div class="full"><button class="btn primary" onclick="downloadReport('pdf')">Download PDF</button> <button class="btn success" onclick="downloadReport('xlsx')">Download Excel</button></div></div></div>
+ <div class="card" id="reportPreviewCard" style="margin-top:16px"><div class="toolbar" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 id="reportPreviewTitle" style="margin:0">Laporan Persediaan</h3><span id="reportPreviewCount" class="muted">Memuat data…</span></div><div id="reportPreview" class="muted" style="padding:14px 0">Memuat data laporan…</div></div>`;
+ await loadReportPreview();
+}
+
+function renderPriceHistoryTrendCell(row){
+ const latest=Number(row[6]||0),delta=Number(row[7]||0),pct=Number(row[8]||0);
+ const up=delta>0,down=delta<0,flat=!up&&!down;
+ const color=up?'#059669':down?'#dc2626':'#64748b';
+ const arrow=up?'↗':down?'↘':'→';
+ const signedPct=(pct>0?'+':pct<0?'-':'')+Math.abs(pct).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+ const change=Math.abs(delta).toLocaleString('id-ID',{maximumFractionDigits:0});
+ return '<td style="min-width:180px;white-space:nowrap"><div style="font-size:16px;line-height:1.12;font-weight:750;letter-spacing:-.7px;color:#202938">'+latest.toLocaleString('id-ID',{maximumFractionDigits:0})+'</div><div style="display:flex;align-items:center;gap:5px;margin-top:5px;font-size:11px;line-height:1.25"><span aria-hidden="true" style="font-size:13px;line-height:1;color:'+color+'">'+arrow+'</span><span style="font-weight:600;color:'+color+'">'+change+' ('+signedPct+')</span></div></td>';
+}
+
+function render4DResultTable(hostId,title,r){
+ const host=$(hostId);if(!host)return;
+ const rows=r.results||[];
+ const details=rows.length?'<div class="table-wrap"><table class="table"><thead><tr><th>Pengujian</th><th>Status</th><th>Hasil</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.id||x.name||'')+'</td><td>'+esc(x.status||'')+'</td><td>'+esc(x.detail||x.message||x.error||'')+'</td></tr>').join('')+'</tbody></table></div>':'';
+ const counts=r.counts?'<div class="table-wrap"><table class="table"><thead><tr><th>Sheet</th><th>Jumlah baris</th></tr></thead><tbody>'+Object.entries(r.counts).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+esc(v)+'</td></tr>').join('')+'</tbody></table></div>':'';
+ const plan=r.plan?'<div class="table-wrap" style="margin-top:8px"><table class="table"><thead><tr><th>Rencana restore</th><th>Baris</th><th>Kolom</th><th>Estimasi sel</th></tr></thead><tbody>'+r.plan.map(x=>'<tr><td>'+esc(x.sheet)+'</td><td>'+esc(x.rows)+'</td><td>'+esc(x.columns)+'</td><td>'+esc(x.cells)+'</td></tr>').join('')+'</tbody></table></div>':'';
+ const auditInfo=r.auditLogWritten?'<div class="muted">Audit Log pengujian: metadata hasil uji dicatat.</div>':'';
+ host.innerHTML='<div class="card" style="background:var(--surface-soft,#f7f9fc);margin:0"><b>'+esc(title)+'</b><div style="margin:8px 0;font-weight:700">'+(r.ok?'<span class="success">LULUS</span>':'<span class="error">ADA KEGAGALAN</span>')+'</div><div class="muted">'+esc(r.note||'')+'</div>'+(r.fileId?'<div class="muted" style="margin-top:6px">File: '+esc(r.name||r.fileId)+' · '+esc(r.size||0)+' byte</div>':'')+(r.total!==undefined?'<div class="muted">Lulus: '+Number(r.passed||0)+' · Gagal: '+Number(r.failed||0)+' · Total: '+Number(r.total||0)+'</div>':'')+(r.durationMs!==undefined?'<div class="muted">Durasi: '+Number(r.durationMs||0)+' ms · Data operasional produksi disentuh: '+(r.operationalDataTouched||r.databaseTouched?'Ya':'Tidak')+'</div>':'')+counts+plan+auditInfo+details+'</div>';
+}
+</script>

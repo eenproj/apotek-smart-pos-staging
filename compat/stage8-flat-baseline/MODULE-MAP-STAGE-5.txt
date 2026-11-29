@@ -1,0 +1,45 @@
+APOTEK SMART POS — MODULE MAP STAGE 5
+======================================
+
+ENTRY / STATIC BUILD
+- index.html: Apps Script template entry.
+- index.bundle.html: generated static PWA/GitHub Pages entry.
+- Code.gs: Apps Script backend + include(filename).
+- build-static.py: static include resolver.
+
+RUNTIME / LIFECYCLE
+- js_lifecycle_manager.html: ApotekLifecycle resource ownership and cleanup API.
+- js_runtime_bootstrap.html: startup dependency check and idempotent app bootstrap.
+- js_global_core.html: shared state, API/auth/session helpers, navigation and cross-feature functions.
+- js_bootstrap.html: PWA/API bridge and third-party runtime setup.
+
+SHARED HELPERS
+- js_shared_formatting.html
+- js_shared_dialogs.html
+- js_shared_dom.html
+- js_shared_tables.html
+
+FEATURE MODULES
+- js_dashboard.html
+- js_master_data.html
+- js_users_access.html
+- js_tenant_license.html
+- js_procurement.html
+- js_kasir_sales.html
+- js_inventory_stock.html
+- js_scanner_printer.html
+- js_reports_audit.html
+- js_profile_settings.html
+- js_system_health_menu.html
+- js_password_reset.html
+- js_system_health.html
+- js_integrity_engine.html
+
+LIFECYCLE SCOPES
+- app: permanent application listeners, timers and observers.
+- session: session-aware polling loops.
+- page:<menu>: transient resources owned by a menu; disposed on navigation away.
+- page-transient: short-lived page resources released on non-BFCache pagehide.
+
+IMPORTANT
+The lifecycle manager does not automatically take ownership of every legacy event listener. Only the integrations listed in README-REFACTOR-STAGE-5.txt are migrated in this stage.

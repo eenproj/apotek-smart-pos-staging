@@ -1,0 +1,34 @@
+{
+  "environment": "staging",
+  "tested_by": "ISI_NAMA_PENGUJI",
+  "tested_at": "YYYY-MM-DDTHH:MM:SS+07:00",
+  "commit": "ISI_GIT_COMMIT_SHA",
+  "pwa_staging_url": "https://ISI-URL-STAGING",
+  "gas_staging_url": "https://script.google.com/macros/s/ISI-STAGING-DEPLOYMENT/exec",
+  "browser_device_matrix": [
+    {"browser": "Chrome Desktop", "device": "Windows", "result": "ISI"},
+    {"browser": "Chrome Android", "device": "Android", "result": "ISI"},
+    {"browser": "Safari iOS", "device": "iPhone/iPad", "result": "ISI"}
+  ],
+  "tests": {
+    "staging_login_admin": "NOT_RUN",
+    "staging_login_cashier": "NOT_RUN",
+    "tenant_isolation": "NOT_RUN",
+    "master_product_read": "NOT_RUN",
+    "barcode_camera_desktop": "NOT_RUN",
+    "barcode_camera_mobile": "NOT_RUN",
+    "offline_product_lookup": "NOT_RUN",
+    "server_price_stock_validation": "NOT_RUN",
+    "sale_commit_once": "NOT_RUN",
+    "duplicate_request_protection": "NOT_RUN",
+    "stock_batch_fefo": "NOT_RUN",
+    "reports_and_stock_card": "NOT_RUN",
+    "session_persistence": "NOT_RUN",
+    "logout_and_session_expiry": "NOT_RUN",
+    "console_and_network_review": "NOT_RUN",
+    "rollback_package_ready": "NOT_RUN"
+  },
+  "evidence_references": [],
+  "known_issues": [],
+  "approved_for_production": false
+}

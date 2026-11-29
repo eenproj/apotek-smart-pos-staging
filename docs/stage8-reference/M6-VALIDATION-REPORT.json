@@ -1,0 +1,75 @@
+{
+  "stage": "M6 — Pre-Deployment Verification & Staging Release Gate",
+  "generated_at_utc": "2026-11-29T09:01:37Z",
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "blocked": 3,
+    "skipped": 0,
+    "static_predeploy_ready": true,
+    "staging_verified": false,
+    "production_release_ready": false
+  },
+  "staging_probe": {
+    "enabled": false,
+    "gas_url_supplied": false,
+    "pwa_url_supplied": false,
+    "method": "GET only; no login or transaction mutation"
+  },
+  "evidence_file": "dist/staging/STAGING-TEST-EVIDENCE.json",
+  "checks": [
+    {
+      "name": "M5 regression gate",
+      "status": "PASS",
+      "detail": "M5 release_ready=true; score=100.0",
+      "critical": true
+    },
+    {
+      "name": "M4 deployment archives",
+      "status": "PASS",
+      "detail": "GAS/PWA ZIP files exist; SHA-256 and CRC checks passed",
+      "critical": true
+    },
+    {
+      "name": "GAS source and manifest",
+      "status": "PASS",
+      "detail": "1 .gs files; doGet/setupDatabase present; V8/Asia-Jakarta/Me-Anyone",
+      "critical": true
+    },
+    {
+      "name": "PWA entry and runtime assets",
+      "status": "PASS",
+      "detail": "bundle=1118131 bytes; bridge/config present; configured GAS URL is HTTPS",
+      "critical": true
+    },
+    {
+      "name": "Public PWA config secret scan",
+      "status": "PASS",
+      "detail": "No obvious hard-coded credential pattern detected (heuristic scan)",
+      "critical": true
+    },
+    {
+      "name": "Staging PWA HTTP probe",
+      "status": "BLOCKED",
+      "detail": "Not run; use --probe with explicit staging PWA URL",
+      "critical": true
+    },
+    {
+      "name": "Staging GAS HTTP probe",
+      "status": "BLOCKED",
+      "detail": "Not run; use --probe with explicit staging GAS /exec URL",
+      "critical": true
+    },
+    {
+      "name": "Staging functional test evidence",
+      "status": "BLOCKED",
+      "detail": "evidence file not found: dist/staging/STAGING-TEST-EVIDENCE.json",
+      "critical": true
+    }
+  ],
+  "limitations": [
+    "HTTP GET proves only that a URL responds; it does not prove authentication, database connectivity, camera operation, or transaction correctness.",
+    "Production release remains blocked until explicit staging probes and all functional evidence cases pass.",
+    "No production URL is automatically probed and no deployment is performed."
+  ]
+}

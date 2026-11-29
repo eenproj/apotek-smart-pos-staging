@@ -1,0 +1,70 @@
+<!-- Stage 2 feature module: js_scanner_printer.html; classic global script scope retained. -->
+<script>
+function renderUsbBtScannerMonitor_(state,detail){
+ let el=document.getElementById('usbBtScannerMonitor');
+ if(!usbBtMonitorPageEligible_()){if(el)el.hidden=true;return}
+ if(USB_BT_MONITOR.dismissed){if(el)el.hidden=true;return}
+ if(!el){el=document.createElement('div');el.id='usbBtScannerMonitor';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el)}
+ el.hidden=false;el.dataset.state=state;const title=state==='scanning'?'Scanner sedang memindai':state==='ready'?'Input scanner HID terdeteksi':'Belum ada input scanner';
+ el.innerHTML='<span class="usbmon-dot"></span><span class="usbmon-copy"><span class="usbmon-title">USB / Bluetooth Scanner</span><br><span class="usbmon-detail">'+title+(detail?' · '+detail:'')+'</span></span><button type="button" class="usbmon-close" aria-label="Tutup monitor scanner" title="Tutup" onclick="closeUsbBtScannerMonitor_()">×</button>';
+}
+
+function renderPrinterCapabilityStatus(){
+ const el=$('printerDiscoveryStatus');if(!el)return;
+ const c=getPrinterEnvironment();
+ const api=(yes)=>yes?'<span class="printer-cap-ok">Didukung browser</span>':'<span class="printer-cap-na">Tidak tersedia</span>';
+ el.innerHTML=`<div class="printer-discovery-status"><div class="printer-discovery-status-head"><b>Diagnostik Perangkat & Browser</b><span class="printer-platform-pill">${esc(c.platform)}</span></div><div class="printer-cap-grid"><div><span>Dialog cetak sistem</span>${api(c.print)}</div><div><span>WebUSB API</span>${api(c.usb)}</div><div><span>Web Bluetooth API</span>${api(c.bluetooth)}</div><div><span>Konteks HTTPS</span>${api(c.secure)}</div></div><p class="muted" style="margin:9px 0 0">Diagnostik ini memeriksa kemampuan browser, bukan memastikan printer terpasang atau terhubung. Daftar printer yang sebenarnya ditampilkan oleh dialog cetak perangkat.</p></div>`;
+}
+
+function renderPrinterStruk(){
+ const d=getPrintPrefs(),r=getReceiptPrefs();
+ const ck=(key)=>r[key]?'checked':'';
+ $('view').innerHTML=`<div class="card"><div class="toolbar"><div><h3 style="margin:0">🖨️ Printer & Struk</h3><div class="muted">Atur pencetakan dokumen dan tampilan struk transaksi secara terpisah.</div></div></div>
+ <style>
+ .printer-discovery-card{margin:14px 0 18px;padding:14px;border:1px solid rgba(56,189,248,.28);border-radius:13px;background:linear-gradient(135deg,rgba(239,249,255,.92),rgba(235,250,248,.88))}
+ .printer-discovery-status-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+ .printer-platform-pill{font-size:11px;padding:4px 9px;border-radius:20px;background:#e0f2fe;color:#075985;font-weight:700}
+ .printer-cap-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:11px}
+ .printer-cap-grid>div{padding:9px;border:1px solid rgba(148,163,184,.25);border-radius:9px;background:rgba(255,255,255,.78);display:flex;flex-direction:column;gap:5px;font-size:12px}
+ .printer-cap-ok{color:#047857;font-weight:700}.printer-cap-na{color:#64748b;font-weight:600}
+ .printer-select-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+ .printer-select-actions .btn{font-size:12px;padding:7px 10px}
+ @media(max-width:700px){.printer-cap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ </style>
+ <div class="printer-discovery-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>🔎 Smart Printer Discovery & Selection</b><button class="btn" type="button" onclick="renderPrinterCapabilityStatus()">↻ Periksa kemampuan perangkat</button></div><div id="printerDiscoveryStatus" style="margin-top:10px"></div><div class="muted" style="font-size:12px;margin-top:10px">Untuk memilih printer fisik, gunakan tombol <b>Buka dialog pilih printer</b>. Pilihan printer dilakukan oleh browser/sistem operasi dan tidak dapat dibaca kembali oleh aplikasi web secara universal.</div></div>
+ <div class="printer-settings-grid"><section class="printer-setting-section printer-document-card">
+ <h3>📄 A. Cetak Surat Pesanan, Laporan & Tabel</h3><p class="muted">Pengaturan ini hanya berlaku untuk dokumen ukuran lembar dan tabel yang dicetak dari aplikasi.</p>
+ <div class="form-grid">
+  <div class="full"><label>Nama Printer Dokumen (label / referensi)</label><input id="prtDocName" placeholder="Contoh: HP LaserJet / printer kantor" value="${esc(d.printerName)}"><small class="muted">Nama ini disimpan sebagai pengingat, bukan pemilih perangkat fisik.</small></div>
+  <div><label>Ukuran Kertas</label><select id="prtPaper"><option value="A4" ${d.paper==='A4'?'selected':''}>A4 (210 × 297 mm)</option><option value="A5" ${d.paper==='A5'?'selected':''}>A5 (148 × 210 mm)</option><option value="Letter" ${d.paper==='Letter'?'selected':''}>Letter</option><option value="Legal" ${d.paper==='Legal'?'selected':''}>Legal</option></select></div>
+  <div><label>Orientasi</label><select id="prtOrientation"><option value="portrait" ${d.orientation==='portrait'?'selected':''}>Portrait / Tegak</option><option value="landscape" ${d.orientation==='landscape'?'selected':''}>Landscape / Mendatar</option></select></div>
+  <div><label>Margin (mm)</label><select id="prtMargin"><option value="0" ${d.margin==='0'?'selected':''}>0 mm</option><option value="3" ${d.margin==='3'?'selected':''}>3 mm</option><option value="5" ${d.margin==='5'?'selected':''}>5 mm</option><option value="10" ${d.margin==='10'?'selected':''}>10 mm</option><option value="15" ${d.margin==='15'?'selected':''}>15 mm</option></select></div>
+  <div><label>Ukuran Font Dokumen (pt)</label><select id="prtDocFont"><option value="9" ${d.fontSize==='9'?'selected':''}>9 pt</option><option value="10" ${d.fontSize==='10'?'selected':''}>10 pt</option><option value="11" ${d.fontSize==='11'?'selected':''}>11 pt</option><option value="12" ${d.fontSize==='12'?'selected':''}>12 pt</option><option value="14" ${d.fontSize==='14'?'selected':''}>14 pt</option></select></div>
+  <div class="full"><div class="printer-select-actions"><button class="btn primary" onclick="saveDocumentPrintPrefs()" title="Simpan Pengaturan Dokumen" type="button">💾 Simpan</button><button class="btn" onclick="openPrinterSelection('document')" title="Buka dialog pemilihan printer" type="button">🖨️ Buka dialog pilih printer</button><button class="btn" onclick="previewPrintSettings('document')" title="Tes Cetak Dokumen" type="button">Tes Cetak</button><button class="btn" onclick="printCurrentTables()" title="Cetak Tabel Saat Ini" type="button">Cetak Tabel</button></div></div>
+ </div></section>
+ <section class="printer-setting-section printer-receipt-card">
+ <h3>🧾 B. Pengaturan Tampilan Struk Transaksi</h3>
+ <p class="muted">Atur lebar kertas, ukuran huruf, informasi yang dicetak, perataan nama apotek, dan catatan bagian bawah struk.</p>
+ <div class="form-grid">
+  <div class="full"><label>Nama Printer Struk (label / referensi)</label><input id="prtReceiptName" placeholder="Contoh: EPSON TM-T82 / Thermal 80 mm" value="${esc(r.printerName)}"><small class="muted">Nama ini disimpan sebagai pengingat, bukan pemilih perangkat fisik.</small></div>
+  <div><label>Lebar Kertas Struk</label><select id="prtReceipt"><option value="58" ${String(r.receiptWidth)==='58'?'selected':''}>58 mm</option><option value="80" ${String(r.receiptWidth)==='80'?'selected':''}>80 mm</option></select></div>
+  <div><label>Ukuran Font Struk</label><select id="prtReceiptFont"><option value="9" ${String(r.fontSize)==='9'?'selected':''}>9 px</option><option value="10" ${String(r.fontSize)==='10'?'selected':''}>10 px</option><option value="11" ${String(r.fontSize)==='11'?'selected':''}>11 px</option><option value="12" ${String(r.fontSize)==='12'?'selected':''}>12 px</option><option value="13" ${String(r.fontSize)==='13'?'selected':''}>13 px</option></select></div>
+  <div><label>Perataan Nama Apotek</label><select id="prtReceiptAlign"><option value="center" ${r.headerAlign==='center'?'selected':''}>Tengah</option><option value="left" ${r.headerAlign==='left'?'selected':''}>Kiri</option></select></div>
+  <div class="full"><div class="printer-receipt-options">
+   <label class="printer-option"><input type="checkbox" id="prtReceiptShowAddress" ${ck('showAddress')}> Tampilkan alamat apotek</label>
+   <label class="printer-option"><input type="checkbox" id="prtReceiptShowNo" ${ck('showReceiptNo')}> Tampilkan nomor struk</label>
+   <label class="printer-option"><input type="checkbox" id="prtReceiptShowPayment" ${ck('showPayment')}> Tampilkan metode pembayaran</label>
+   <label class="printer-option"><input type="checkbox" id="prtReceiptShowType" ${ck('showTransactionType')}> Tampilkan jenis transaksi dan nomor resep</label>
+   <label class="printer-option"><input type="checkbox" id="prtReceiptShowSubtotal" ${ck('showSubtotal')}> Tampilkan subtotal</label>
+   <label class="printer-option"><input type="checkbox" id="prtReceiptShowDiscount" ${ck('showDiscount')}> Tampilkan diskon</label>
+   <label class="printer-option"><input type="checkbox" id="prtReceiptShowTax" ${ck('showTax')}> Tampilkan pajak</label>
+   <label class="printer-option"><input type="checkbox" id="prtReceiptShowCash" ${ck('showCashInfo')}> Tampilkan uang diterima dan kembalian (tunai)</label>
+   <label class="printer-option"><input type="checkbox" id="prtReceiptShowThankYou" ${ck('showThankYou')}> Tampilkan catatan penutup</label>
+  </div></div>
+  <div class="full"><label for="prtReceiptFooter">Catatan penutup struk</label><textarea id="prtReceiptFooter" rows="2" maxlength="180" placeholder="Contoh: Terima kasih telah berbelanja. Semoga lekas sehat.">${esc(r.footerText||'')}</textarea><small class="muted">Maksimal 180 karakter. Kosongkan jika tidak ingin menampilkan catatan.</small></div>
+  <div class="full"><div class="printer-select-actions"><button class="btn primary" onclick="saveReceiptPrintPrefs()" type="button">💾 Simpan</button><button class="btn" onclick="openPrinterSelection('receipt')" type="button">🖨️ Buka dialog pilih printer</button><button class="btn" onclick="previewReceiptLayout()" type="button">👁️ Preview</button><button class="btn" onclick="previewPrintSettings('receipt')" type="button">Tes Cetak</button></div></div>
+ </div></section></div>
+ <p class="muted">Pemilihan printer fisik dilakukan melalui dialog cetak browser/sistem operasi. Browser tidak mengizinkan aplikasi web mengambil daftar printer sistem secara universal atau mengunci printer pilihan untuk cetak berikutnya. Pengaturan nama printer di atas hanya label referensi dan disimpan pada browser/komputer ini.</p></div>`;
+ renderPrinterCapabilityStatus();
+}
+</script>

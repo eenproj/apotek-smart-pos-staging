@@ -1,0 +1,26 @@
+STAGE 7 VALIDATION SUMMARY
+==========================
+
+HTML partial files inspected: 34
+Inline script blocks checked with Node --check: 54
+JavaScript syntax errors: 0
+Apps Script include references: 26
+Missing include partials: 0
+Unresolved include directives in static bundle: 0
+HTML IDs baseline / Stage 7: 558 / 558
+HTML ID multiset added / removed: 0 / 0
+Inline handlers baseline / Stage 7: 438 / 438
+Inline handler multiset added / removed: 0 / 0
+Eager XLSX script tags: 0
+XLSX on-demand asset URL definitions: 1
+Dependency graph + order smoke test: PASS (master_data before procurement)
+Concurrent asset request deduplication smoke test: PASS (one XLSX script injection)
+Static bundle build: PASS
+Static bundle SHA-256: 78a72a7a795f5e15cc673d27237b0a531703e29477a74518fa8d3c530d5a0786
+
+LIMITATIONS
+- No live Google Apps Script deployment or real browser test was performed.
+- No live CDN, CSP, nonce, or offline-browser verification was performed; the XLSX loader reports failure and can retry on subsequent action.
+- Tailwind CDN, api-bridge.js, and pwa-config.js remain eager by design because they are used globally or during PWA bootstrap/session initialization.
+- Camera library loading retains its existing on-demand implementation.
+- No live login, API Bridge, camera, offline queue, stock, FEFO, batch, or transaction runtime tests were performed.

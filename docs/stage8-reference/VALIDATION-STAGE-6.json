@@ -1,0 +1,30 @@
+{
+  "script_blocks": 28,
+  "syntax_errors": [],
+  "include_count": 26,
+  "missing_includes": [],
+  "unresolved_includes": 0,
+  "ids_stage5": 559,
+  "ids_stage6": 559,
+  "id_added": 0,
+  "id_removed": 0,
+  "handlers_added": 0,
+  "handlers_removed": 0,
+  "lazy_modules": [
+    "dashboard",
+    "master_data",
+    "users_access",
+    "tenant_license",
+    "procurement",
+    "reports_audit",
+    "profile_settings"
+  ],
+  "module_issues": [],
+  "bundle_sha256": "8a004dc537d8fb600442f75fb08f79bbf8040972bf3eb227b6ab064f5cdad75f",
+  "feature_loader_smoke_test": {
+    "status": "PASS",
+    "actual_payloads_loaded": 7,
+    "expected_renderer_exports_verified": 7,
+    "states": "READY"
+  }
+}

@@ -1,0 +1,58 @@
+<!-- Stage 2 feature module: js_inventory_stock.html; classic global script scope retained. -->
+<script>
+async function renderOpname(){
+ const products=Array.isArray(DATA?.produk)?DATA.produk:[];
+ $('view').innerHTML=`<div class="card" style="border:1px solid var(--border,#e5e7eb);margin-bottom:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">Penginputan Data Awal Stok</h3><div class="muted" style="margin-top:5px">Untuk penggunaan pertama aplikasi. Unduh template, isi jumlah stok awal dan batch, lalu impor untuk membentuk saldo persediaan awal.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary opname-template-btn" type="button" onclick="downloadInitialStockTemplate()"><i data-lucide="file-down"></i><span>Template Stok Awal</span></button><button class="btn opname-template-btn" type="button" onclick="$('initialStockExcelFile').click()"><i data-lucide="file-up"></i><span>Impor Stok Awal</span></button><input id="initialStockExcelFile" type="file" accept=".xlsx,.xls" style="display:none" onchange="uploadInitialStockTemplate(this.files[0])"></div></div><div class="muted" style="margin-top:10px;font-size:12px">Impor stok awal hanya dapat dilakukan saat belum terdapat saldo stok positif. Satu baris mewakili satu batch. Untuk produk dengan beberapa batch, tambahkan baris dengan kode produk yang sama dan nomor batch berbeda.</div></div><div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 style="margin:0">Stok Opname</h3></div><div class="form-grid" style="margin-top:14px">
+ <div><label for="oTanggal">Tanggal</label><input id="oTanggal" type="date" value="${dateInput()}"></div>
+ <div><label for="oProduk">Pilih Produk</label>${commonProductSelect('oProduk')}</div>
+ <div><label for="oBatch">No. Batch</label><input id="oBatch" type="text" placeholder="Masukkan nomor batch" autocomplete="off"></div>
+ <div><label for="oQty">Kuantitas Fisik</label><input id="oQty" type="number" min="0" step="any" placeholder="Masukkan stok fisik"></div>
+ <div><label for="oExpired">Expired</label><input id="oExpired" type="date"></div>
+ <div><label for="oCatatan">Catatan</label><textarea id="oCatatan" rows="2" style="min-height:58px;height:58px;resize:vertical;width:100%;box-sizing:border-box" placeholder="Catatan (opsional)"></textarea></div>
+ <div class="full">${formButton('Opname Sekarang','saveOpname()')}</div></div></div>
+ <div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">Riwayat Stok Opname</h3><div class="muted" id="opnameHistoryCount">Memuat riwayat...</div></div><button class="btn sm" onclick="loadOpnameHistory()" title="Refresh Riwayat" aria-label="Refresh Riwayat" type="button">↻ Refresh</button></div><div class="toolbar" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div style="flex:1;min-width:220px"><label for="opnameHistorySearch">Cari riwayat</label><input id="opnameHistorySearch" type="search" placeholder="Cari produk, kode, catatan, user..." oninput="renderOpnameHistoryRows()"></div><div><label for="opnameHistoryFrom">Dari tanggal</label><input id="opnameHistoryFrom" type="date" onchange="renderOpnameHistoryRows()"></div><div><label for="opnameHistoryTo">Sampai tanggal</label><input id="opnameHistoryTo" type="date" onchange="renderOpnameHistoryRows()"></div><div><button class="btn sm" type="button" onclick="resetOpnameHistoryFilters()">Reset Filter</button></div></div><div id="view_opname_history" style="margin-top:12px"><div class="muted">Memuat riwayat...</div></div></div>`;
+ if(window.OPNAME_PRESELECT_ID){const sel=$('oProduk');if(sel){sel.value=window.OPNAME_PRESELECT_ID;sel.dispatchEvent(new Event('change',{bubbles:true}));}window.OPNAME_PRESELECT_ID='';}
+ await loadOpnameHistory();
+}
+
+function renderOpnameHistoryRows(){
+ const host=$('view_opname_history');if(!host)return;
+ const q=String($('opnameHistorySearch')?.value||'').trim().toLowerCase(),from=$('opnameHistoryFrom')?.value||'',to=$('opnameHistoryTo')?.value||'';
+ const data=OPNAME_HISTORY_DATA.filter(x=>{const dt=String(x.Tanggal||'').slice(0,10);if(from&&dt<from)return false;if(to&&dt>to)return false;if(q&&!([x.NamaProduk,x.ProdukID,x.KodeProduk,x.Catatan,x.DibuatOleh,x.Expired].some(v=>String(v||'').toLowerCase().includes(q))))return false;return true});
+ const count=$('opnameHistoryCount');if(count)count.textContent=`${data.length} riwayat ditampilkan dari ${OPNAME_HISTORY_DATA.length}`;
+ host.innerHTML=table(['Tanggal','Produk','Kode','No. Batch','Qty Sistem','Qty Fisik','Penyesuaian','Expired','Harga Penyesuaian','Catatan','User'],data.map(x=>`<tr><td>${esc(formatTableDate(x.Tanggal))}</td><td>${esc(x.NamaProduk||x.ProdukID||'')}</td><td>${esc(x.KodeProduk||'')}</td><td>${esc(x.NoBatch||'-')}</td><td>${Number(x.QtySistem)||0}</td><td>${Number(x.QtyFisik)||0}</td><td>${Number(x.Penyesuaian)||0}</td><td>${esc(formatTableDate(x.Expired)||'-')}</td><td>${money(x.HargaPenyesuaian)}</td><td>${esc(x.Catatan||'')}</td><td>${esc(x.DibuatOleh||'')}</td></tr>`));
+ enhanceDataTable('view_opname_history','opnameHistoryInline');
+}
+
+async function renderKartuStokMutasi(){
+ $('view').innerHTML=`
+ <div class="card stock-mutation-filter">
+  <div class="filter-field sm-product-picker"><label for="smProductSearch">Filter Obat Spesifik</label><input id="smProductSearch" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="smProductOptions" placeholder="Cari nama obat..." autocomplete="off"><input id="smProduct" type="hidden" value=""><div id="smProductOptions" class="sm-product-options hidden" role="listbox"></div></div>
+  <div class="filter-field"><label for="smFrom">Dari Tanggal</label><input id="smFrom" type="date"></div>
+  <div class="filter-field"><label for="smTo">Sampai Tanggal</label><input id="smTo" type="date"></div>
+  <div class="filter-actions"><button class="btn" onclick="resetStockMutationFilters()">Reset</button><button class="btn success" onclick="exportStockMutationCsv()">${apotekSvg('file-spreadsheet')} Ekspor Excel</button></div>
+ </div>
+ <section class="card stock-mutation-card" style="margin-top:16px">
+  <div class="card-head"><h3 style="margin:0 0 3px">Buku Kartu Stok Mutasi Obat</h3><div class="muted">Audit jejak perpindahan stok masuk, keluar, dan saldo persediaan apotek</div></div>
+  <div id="stockMutationTable"><div class="muted" style="padding:20px">Memuat data mutasi stok…</div></div>
+ </section>`;
+ initStockMutationProductPicker();await renderStockMutationTable();
+}
+
+async function renderStockMutationTable(){
+ const host=$('stockMutationTable');if(!host)return;const request=++STOCK_MUTATION_REQUEST;
+ const pid=$('smProduct')?.value||'',from=$('smFrom')?.value||'',to=$('smTo')?.value||'';
+ host.innerHTML='<div class="muted" style="padding:18px;text-align:center">Memuat data kartu stok…</div>';
+ try{
+  // Ambil seluruh hasil filter melalui endpoint kompatibilitas; kontrol pagination server dihapus dari halaman.
+  const result=await call('getStockCard',TOKEN,pid,from,to);if(request!==STOCK_MUTATION_REQUEST)return;
+  STOCK_MUTATION_ROWS=Array.isArray(result)?result:[];
+  const rows=STOCK_MUTATION_ROWS;
+  const fmtDate=x=>{const s=String(x||'');if(/^\d{4}-\d{2}-\d{2}/.test(s)){const [y,m,d]=s.slice(0,10).split('-');return `${d} ${['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][Number(m)-1]||m} ${y}`}return s||'—'};
+  const typeStyle=t=>/PENJUALAN/i.test(t)?'background:#dbeafe;color:#1d4ed8':/PEMBELIAN/i.test(t)?'background:#d1fae5;color:#047857':'background:#f1f5f9;color:#475569';
+  const tbody=rows.map(r=>`<tr><td>${esc(fmtDate(r.Tanggal))}${r.Waktu?`<div class="muted" style="font-size:11px">${esc(r.Waktu)}</div>`:''}</td><td><strong>${esc(r.NamaProduk||r.ProdukID||'—')}</strong></td><td>${esc(r.NoBatch||'—')}</td><td><span style="display:inline-block;border-radius:20px;padding:4px 9px;font-size:10px;font-weight:700;white-space:normal;${typeStyle(r.Jenis||'')}">${esc(r.Jenis||'—')}</span></td><td>${esc(r.Ref||'—')}</td><td style="text-align:center;color:#059669;font-weight:700">${Number(r.QtyMasuk||0)?'+'+esc(r.QtyMasuk):'–'}</td><td style="text-align:center;color:#e11d48;font-weight:700">${Number(r.QtyKeluar||0)?'−'+esc(r.QtyKeluar):'–'}</td><td style="text-align:right;font-weight:700">${esc(r.Saldo??0)}</td><td>${esc(r.Keterangan||'—')}</td><td>${esc(r.User?'@'+String(r.User).replace(/^@/,''):'—')}</td></tr>`).join('');
+  host.innerHTML=`<div class="table-wrap"><table class="table stock-mutation-table"><thead><tr><th>Waktu</th><th>Nama Obat</th><th>No. Batch</th><th>Jenis Mutasi</th><th>No. Referensi</th><th>Masuk</th><th>Keluar</th><th>Saldo Akhir</th><th>Keterangan</th><th>Petugas</th></tr></thead><tbody>${tbody||`<tr><td colspan="10" class="muted" style="text-align:center;padding:28px">Belum ada data mutasi untuk filter ini.</td></tr>`}</tbody></table></div>`;
+  enhanceDataTable('stockMutationTable','kartuStok');
+ }catch(e){if(request===STOCK_MUTATION_REQUEST){host.innerHTML=`<div class="error" style="padding:18px">${esc(e.message||'Gagal memuat kartu stok')}</div>`;}}
+}
+</script>

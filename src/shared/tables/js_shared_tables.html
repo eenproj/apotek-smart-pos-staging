@@ -1,0 +1,79 @@
+<!-- Stage 3 shared helper module; classic global scope intentionally preserved. -->
+<script>
+function table(headers,rows){const rowHtml=Array.isArray(rows)?rows.join(''):((typeof rows==='string')?rows:'');return `<div class="table-wrap"><table class="table"><thead><tr>${(Array.isArray(headers)?headers:[]).map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rowHtml||`<tr><td colspan="${Array.isArray(headers)?headers.length:1}" class="muted">Belum ada data</td></tr>`}</tbody></table></div>`}
+
+function renderVirtualTable(host,headers,rowHtmls,options={}){
+ if(!host)return;const rows=Array.isArray(rowHtmls)?rowHtmls:[],cols=Math.max(1,headers.length),cfg=Object.assign({},VIRTUAL_TABLE_CONFIG,options);
+ if(rows.length<cfg.threshold){host.innerHTML=table(headers,rows.length?rows.map(r=>`<tr>${r}</tr>`):[]);return;}
+ const viewport=Math.min(cfg.viewportHeight,Math.max(280,window.innerHeight*.68)),visible=Math.ceil(viewport/cfg.rowHeight),poolSize=Math.min(rows.length,visible+cfg.overscan*2);
+ host.innerHTML=`<div class="table-wrap virtual-table-wrap" style="max-height:${viewport}px;overflow:auto;position:relative" tabindex="0" aria-label="Tabel dengan pengguliran virtual"><table class="table virtual-table" aria-rowcount="${rows.length}"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody><tr class="virtual-spacer virtual-spacer-top" aria-hidden="true"><td colspan="${cols}" style="height:0;padding:0;border:0"></td></tr>${Array.from({length:poolSize},()=>'<tr class="virtual-row"></tr>').join('')}<tr class="virtual-spacer virtual-spacer-bottom" aria-hidden="true"><td colspan="${cols}" style="height:0;padding:0;border:0"></td></tr></tbody></table></div>`;
+ const wrap=host.querySelector('.virtual-table-wrap'),tbody=wrap?.querySelector('tbody');if(!wrap||!tbody)return;
+ const top=tbody.querySelector('.virtual-spacer-top'),bottom=tbody.querySelector('.virtual-spacer-bottom'),pool=[...tbody.querySelectorAll('tr.virtual-row')];let lastStart=-1,lastEnd=-1,raf=0;
+ const paint=()=>{raf=0;const start=Math.max(0,Math.min(rows.length-pool.length,Math.floor(wrap.scrollTop/cfg.rowHeight)-cfg.overscan)),end=Math.min(rows.length,start+pool.length);if(start===lastStart&&end===lastEnd)return;lastStart=start;lastEnd=end;top.firstElementChild.style.height=(start*cfg.rowHeight)+'px';bottom.firstElementChild.style.height=(Math.max(0,rows.length-end)*cfg.rowHeight)+'px';for(let i=0;i<pool.length;i++){const index=start+i,row=pool[i];if(index<end){row.style.display='';row.innerHTML=rows[index];row.dataset.virtualIndex=String(index);row.setAttribute('aria-rowindex',String(index+2));}else{row.style.display='none';row.innerHTML='';delete row.dataset.virtualIndex;}}};
+ const schedule=()=>{if(!raf)raf=requestAnimationFrame(paint);};wrap.addEventListener('scroll',schedule,{passive:true});const onResize=()=>{const next=Math.min(cfg.viewportHeight,Math.max(280,window.innerHeight*.68));if(Math.abs(next-viewport)>24){wrap.style.maxHeight=next+'px';lastStart=-1;schedule();}};window.addEventListener('resize',onResize,{passive:true});wrap.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){wrap.scrollTop+=cfg.rowHeight;e.preventDefault();}else if(e.key==='ArrowUp'){wrap.scrollTop-=cfg.rowHeight;e.preventDefault();}});paint();
+}
+
+function enhanceDataTable(containerId,stateKey,pairedDetails=false){
+ const host=$(containerId);if(!host)return;
+ const tbl=host.querySelector('table.table');if(!tbl)return;
+ const tbody=tbl.tBodies[0],thead=tbl.tHead;if(!tbody||!thead||!thead.rows.length)return;
+ if(!tbl.dataset.pagerSource){tbl.dataset.pagerSource='1';tbl._pagerOriginalHead=thead.rows[0].cloneNode(true);tbl._pagerOriginalRows=[...tbody.rows].map(r=>r.cloneNode(true));} else {const oldHead=tbl._pagerOriginalHead;if(oldHead&&thead.rows[0].dataset.enhanced){thead.replaceChild(oldHead.cloneNode(true),thead.rows[0]);}tbody.innerHTML='';(tbl._pagerOriginalRows||[]).forEach(r=>tbody.appendChild(r.cloneNode(true)));}
+ const st=TABLE_VIEW_STATE[stateKey]||(TABLE_VIEW_STATE[stateKey]={size:10,page:0,sort:-1,dir:1});
+ let head=thead.rows[0];
+ if(!head.dataset.enhanced){
+   [...head.cells].forEach((cell,idx)=>{if(idx===0||cell.querySelector('input,button,select')){cell.style.cursor='default';return;}cell.style.cursor='pointer';cell.title='Klik untuk mengurutkan naik/turun';cell.dataset.sortIndex=String(idx);cell.addEventListener('click',()=>{const i=Number(cell.dataset.sortIndex);if(st.sort===i)st.dir*=-1;else{st.sort=i;st.dir=1;}st.page=0;enhanceDataTable(containerId,stateKey,pairedDetails);});});
+   head.dataset.enhanced='1';
+ }
+ // Recover the row groups from the current DOM. PO history detail rows stay attached to their parent.
+ let groups=[];const trs=[...tbody.rows];
+ for(let i=0;i<trs.length;i++){
+   const row=trs[i];
+   if(row.dataset.tablePagerGenerated==='1')continue;
+   if(row.cells.length===1&&/Belum ada data/i.test(row.innerText||''))continue;
+   if(pairedDetails && row.id && row.id.startsWith('poHistDetail_'))continue;
+   const g=[row];
+   if(pairedDetails){const next=trs[i+1];if(next&&next.id&&next.id.startsWith('poHistDetail_')){g.push(next);i++;}}
+   groups.push(g);
+ }
+ // Sort by the selected visible column (no synthetic row-number column).
+ if(st.sort>=0){groups.sort((ga,gb)=>{const ci=Math.max(0,st.sort);const a=ga[0].cells[ci]?.innerText?.trim()||'',b=gb[0].cells[ci]?.innerText?.trim()||'';const na=Number(a.replace(/[^0-9,.-]/g,'').replace(/\./g,'').replace(',','.')),nb=Number(b.replace(/[^0-9,.-]/g,'').replace(/\./g,'').replace(',','.'));let c;if(a&&b&&Number.isFinite(na)&&Number.isFinite(nb))c=na-nb;else c=a.localeCompare(b,'id',{numeric:true,sensitivity:'base'});return c*st.dir;});}
+ const txType=txTypeForTableKey(stateKey),serverMeta=txType&&typeof TX_PAGE_META!=='undefined'?TX_PAGE_META[txType]:null;
+ const isServerPaged=!!(txType&&serverMeta);
+ const total=isServerPaged?Number(serverMeta.totalRecords||0):groups.length;
+ const pages=isServerPaged?Math.max(1,Number(serverMeta.totalPages)||1):Math.max(1,Math.ceil(total/st.size));
+ if(isServerPaged)st.page=Math.max(0,Number(serverMeta.page||1)-1);else st.page=Math.min(Math.max(0,st.page),pages-1);
+ const start=isServerPaged?Math.max(0,(Number(serverMeta.page||1)-1)*st.size):st.page*st.size;
+ const end=isServerPaged?Math.min(total,start+st.size):Math.min(total,start+st.size);
+ // Server-paged tables already contain only the requested page; local tables are sliced in the browser.
+ const visibleGroups=groups.filter((g,idx)=>isServerPaged||(idx>=start&&idx<end));
+ const virtualize=visibleGroups.length>=VIRTUAL_TABLE_CONFIG.threshold&&!pairedDetails;
+ if(virtualize){
+   const headerLabels=[...head.cells].map(c=>c.innerHTML);
+   // Daftar Penjualan memiliki summary bar fixed sebagai elemen anak host.
+   // Lepaskan sementara sebelum virtual renderer mengganti isi host agar toggle
+   // tidak ikut terhapus saat Page Size > ambang virtualisasi (mis. 50/100 data).
+   const persistentSalesSummary=stateKey==='penjualan'?host.querySelector('.sales-summary-bar'):null;
+   if(persistentSalesSummary)persistentSalesSummary.remove();
+   renderVirtualTable(host,headerLabels,visibleGroups.map(g=>g[0].innerHTML),{rowHeight:56,viewportHeight:560,overscan:8});
+   if(persistentSalesSummary)host.appendChild(persistentSalesSummary);
+ }else{
+   tbody.innerHTML='';
+   visibleGroups.forEach(g=>g.forEach((row,j)=>{
+     if(j>0&&pairedDetails){const cells=[...row.cells];if(cells.length===1&&cells[0].hasAttribute('colspan'))cells[0].colSpan=Math.max(1,Number(cells[0].colSpan||1));}
+     tbody.appendChild(row);
+   }));
+ }
+ // One shared Page Size + Prev/Next control. For transaction tables these buttons request pages from the server.
+ let controls=host.querySelector(`[data-table-controls="${stateKey}"]`);
+ if(!controls){controls=document.createElement('div');controls.dataset.tableControls=stateKey;controls.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 12px';host.insertBefore(controls,host.firstChild);}
+ controls.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><label for="pageSize_${stateKey}" style="margin:0">Tampilkan</label><select id="pageSize_${stateKey}" style="width:auto;min-width:100px;padding:7px" onchange="setTablePageSize('${stateKey}',this.value)"><option value="10" ${st.size===10?'selected':''}>10 Data</option><option value="25" ${st.size===25?'selected':''}>25 Data</option><option value="50" ${st.size===50?'selected':''}>50 Data</option><option value="100" ${st.size===100?'selected':''}>100 Data</option></select><span class="muted">${total?start+1:0}–${end} dari ${total} data</span></div><div style="display:flex;align-items:center;gap:8px"><button class="btn sm" ${st.page===0?'disabled':''} onclick="moveTablePage('${stateKey}',-1)">‹ Prev</button><span class="muted">Halaman ${st.page+1} / ${pages}</span><button class="btn sm" ${st.page>=pages-1?'disabled':''} onclick="moveTablePage('${stateKey}',1)">Next ›</button></div>`;
+ // Indicate current sort direction on header.
+ [...head.cells].forEach((cell,idx)=>{const original=cell.dataset.baseLabel||(cell.dataset.baseLabel=cell.textContent.replace(/\s+[▲▼]$/,''));cell.textContent=original+(st.sort===idx?(st.dir===1?' ▲':' ▼'):'');});
+}
+
+function txTypeForTableKey(key){return {rencana:'plan',pembelian:'purchase',returBeli:'purchaseReturn',penjualan:'sales',returJual:'salesReturn'}[key]||'';}
+
+function txTableKey(type){return {plan:'rencana',purchase:'pembelian',purchaseReturn:'returBeli',sales:'penjualan',salesReturn:'returJual'}[type]||''}
+
+function txServerPageSize(type){const key=txTableKey(type),state=key&&TABLE_VIEW_STATE[key];return Math.max(10,Math.min(100,Number(state?.size)||10));}
+</script>

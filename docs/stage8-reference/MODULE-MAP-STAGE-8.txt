@@ -1,0 +1,26 @@
+STAGE 8 MODULE MAP
+
+index.html
+  js_head / css_global / js_bootstrap
+  layout
+  js_lifecycle_manager [eager]
+  js_performance_monitor [NEW; eager lightweight monitor]
+  js_feature_loader [eager; dependency graph + asset manager]
+  js_global_core [eager]
+  shared modules [eager]
+  lazy feature payloads [Stage 7 unchanged]
+  critical cashier/stock/scanner/system-health/integrity modules [eager]
+  js_runtime_bootstrap [last]
+
+Performance instrumentation
+  startup/navigation/paint -> ApotekPerformanceMonitor
+  page() -> navigation start/end/failure
+  ApotekFeatureLoader.load() -> module duration/status
+  ApotekFeatureLoader.loadAsset() -> asset duration/status
+  PerformanceObserver -> long-task/resource timing when supported
+
+Adaptive policy
+  constrained: saveData, 2G/slow-2G, deviceMemory <= 2 GB, or <= 2 CPU cores
+  balanced: default devices
+  high: deviceMemory >= 8 GB and >= 8 CPU cores
+  sampling interval: 60s constrained, 30s otherwise; pause memory sampling while hidden

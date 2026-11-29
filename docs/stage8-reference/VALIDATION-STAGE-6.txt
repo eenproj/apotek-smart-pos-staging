@@ -1,0 +1,23 @@
+STAGE 6 VALIDATION SUMMARY
+==========================
+
+Executable + inert script blocks parsed: 28
+JavaScript syntax checks (Node --check): PASS (0 errors)
+Apps Script include references: 26
+Missing include partials: 0
+Unresolved include directives in static bundle: 0
+HTML IDs Stage 5 / Stage 6: 559/559
+HTML ID multiset delta added/removed: 0/0
+Inline handler multiset delta added/removed: 0/0
+Lazy payloads: dashboard, master_data, users_access, tenant_license, procurement, reports_audit, profile_settings
+Missing lazy exports / unexpected lazy safety modules: 0
+Feature loader smoke test: PASS (all 7 actual payloads promoted to classic scripts; READY states; all 7 expected renderer globals exported)
+Static bundle reproducibility: PASS (build-static.py)
+Bundle SHA-256: 8a004dc537d8fb600442f75fb08f79bbf8040972bf3eb227b6ab064f5cdad75f
+
+LIMITATIONS
+- No live Apps Script deployment or actual hosted PWA browser test.
+- CSP/nonce behavior for dynamic classic-script promotion must be verified on the target host. Loader checks required global renderer exports and reports a module-load error if script execution is blocked.
+- Seven modules are deferred in execution, not removed from the initial HTML transfer; this stage reduces initial JavaScript execution/initialization work, not transfer bytes.
+- Cashier/sales, stock mutation/opname, scanner/printer, System Health, and Integrity modules remain eager to avoid destabilizing transaction, barcode, login, and cross-feature dependencies.
+- No live login, API Bridge, camera, offline queue, stock, FEFO, batch, or transaction runtime tests were performed.

@@ -1,0 +1,42 @@
+STAGE 7 MODULE MAP
+
+ENTRY / STATIC BUILD
+index.html
+  js_head                         [eager: Tailwind config]
+  css_global                      [eager: global CSS]
+  js_bootstrap                    [eager: PWA config + API Bridge; XLSX removed]
+  layout                          [eager]
+  js_lifecycle_manager            [eager]
+  js_feature_loader               [eager; v2 dependency graph + asset manager]
+  js_global_core                  [eager]
+  shared formatting/dialogs/dom/tables [eager]
+
+DEPENDENCY GRAPH
+core [eager]
+  -> shared [eager]
+      -> dashboard [lazy]
+      -> master_data [lazy]
+           -> procurement [lazy; depends on master_data]
+      -> users_access [lazy]
+      -> tenant_license [lazy]
+      -> reports_audit [lazy]
+      -> profile_settings [lazy]
+
+OTHER SAFETY MODULES [EAGER]
+js_kasir_sales
+js_inventory_stock
+js_scanner_printer
+js_system_health_menu
+js_password_reset
+js_system_health
+js_integrity_engine
+js_runtime_bootstrap [last]
+
+ON-DEMAND ASSETS
+- xlsx 0.18.5: requested only by Excel import/export/template actions.
+- Tailwind CDN remains eager due global utility class usage.
+- api-bridge.js and pwa-config.js remain eager for PWA startup/session.
+- Html5Qrcode retains its existing camera-triggered loader.
+
+ROUTE MAP
+Defined in js_feature_loader.html PAGE_MODULES; same Stage 6 page mapping.

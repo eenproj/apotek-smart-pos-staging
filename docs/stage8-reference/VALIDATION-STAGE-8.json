@@ -1,0 +1,17 @@
+{
+  "stage": 8,
+  "bundle_sha256": "7e86ca6c2f5c245e991725be6257cdc9f3131a11262d16144333f2e8ab8d36eb",
+  "bundle_bytes": 1118131,
+  "html_partials": 35,
+  "script_blocks_checked": 56,
+  "syntax_errors": 0,
+  "include_references": 27,
+  "missing_includes": 0,
+  "built_bundle_ids": 126,
+  "built_bundle_inline_handlers": 63,
+  "dependency_graph_regression": "PASS",
+  "performance_monitor_smoke": "PASS",
+  "static_bundle_reproducible": true,
+  "live_browser_test": false,
+  "live_gas_test": false
+}
