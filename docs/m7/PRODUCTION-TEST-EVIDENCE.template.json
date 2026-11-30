@@ -1,0 +1,28 @@
+{
+  "release_id": "APOTEK-M7-RELEASE-ID",
+  "environment": "production",
+  "tested_by": "OPERATOR",
+  "tested_at": "YYYY-MM-DDTHH:MM:SS+07:00",
+  "gas_deployment_version": "GAS_VERSION_NUMBER_OR_DEPLOYMENT_ID",
+  "pwa_commit": "PRODUCTION_GIT_COMMIT_SHA",
+  "critical_incidents": 0,
+  "tests": {
+    "production_login_admin": "NOT_RUN",
+    "production_login_cashier": "NOT_RUN",
+    "tenant_isolation": "NOT_RUN",
+    "master_product_read": "NOT_RUN",
+    "barcode_camera_desktop": "NOT_RUN",
+    "barcode_camera_mobile": "NOT_RUN",
+    "offline_product_lookup": "NOT_RUN",
+    "server_price_stock_validation": "NOT_RUN",
+    "sale_commit_once": "NOT_RUN",
+    "duplicate_request_protection": "NOT_RUN",
+    "stock_batch_fefo": "NOT_RUN",
+    "reports_and_stock_card": "NOT_RUN",
+    "session_persistence": "NOT_RUN",
+    "logout_and_session_expiry": "NOT_RUN",
+    "console_network_review": "NOT_RUN",
+    "system_integrity_check": "NOT_RUN",
+    "rollback_assets_available": "NOT_RUN"
+  }
+}
