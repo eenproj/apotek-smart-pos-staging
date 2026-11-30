@@ -1,0 +1,32 @@
+{
+  "environment": "production",
+  "backup_type": "pre-deployment-full-backup",
+  "backup_ref": {
+    "spreadsheet_backup_id": "1JeU2HIMChzd0F06v2uGDRNJyDyRIlL-d3UKt-oMrbgs",
+    "gas_production_deployment_id": "AKfycbxhtRJl_oxPdQDS5adWc7b6sANfeDkEcdhuqfkaZb85gSPPcoPyVKRmD9fyinjLkunw1Q",
+    "gas_previous_version": "433",
+    "pwa_previous_commit_sha": "c97db31bd4070da305454dded3b061038e258a03"
+  },
+  "created_at": "2026-11-30T09:22:00+07:00",
+  "verified_by": "een",
+  "components": [
+    "spreadsheet_data",
+    "gas_previous_version",
+    "pwa_previous_commit"
+  ],
+  "restore_tested": true,
+  "restore_verified_by": "een",
+  "restore_tested_at": "2026-11-30T09:22:00+07:00",
+  "restore_test_environment": "isolated-test-copy",
+  "restore_evidence": {
+    "target_spreadsheet_id": "1qjbUSgkgrzaIR1ezxRw5RuzuEWZiSSxfwcM8puinQUI",
+    "master_product": "PASS",
+    "transactions": "PASS",
+    "batch_and_stock": "PASS",
+    "tenant_isolation": "PASS",
+    "data_consistency": "PASS"
+  },
+  "restore_result": "PASS",
+  "production_identity_verified": false,
+  "notes": "Isi hanya setelah backup, restore dry-run, dan identitas produksi benar-benar diverifikasi. Jangan gunakan hash arsip sebagai GAS version atau Git commit SHA."
+}
