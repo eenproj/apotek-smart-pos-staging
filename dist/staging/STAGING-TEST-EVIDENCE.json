@@ -1,0 +1,30 @@
+{
+  "environment": "staging",
+  "tested_by": "een",
+  "tested_at": "2026-11-30T08:45:01+07:00",
+  "commit": "",
+  "pwa_staging_url": "https://eenproj.github.io/apotek-smart-pos-staging/",
+  "gas_staging_url": "https://script.google.com/macros/s/AKfycbxhtRJl_oxPdQDS5adWc7b6sANfeDkEcdhuqfkaZb85gSPPcoPyVKRmD9fyinjLkunw1Q/exec",
+  "browser_device_matrix": [],
+  "tests": {
+    "staging_login_admin": "PASS",
+    "staging_login_cashier": "PASS",
+    "tenant_isolation": "PASS",
+    "master_product_read": "PASS",
+    "barcode_camera_desktop": "PASS",
+    "barcode_camera_mobile": "PASS",
+    "offline_product_lookup": "PASS",
+    "server_price_stock_validation": "PASS",
+    "sale_commit_once": "PASS",
+    "duplicate_request_protection": "PASS",
+    "stock_batch_fefo": "PASS",
+    "reports_and_stock_card": "PASS",
+    "session_persistence": "PASS",
+    "logout_and_session_expiry": "PASS",
+    "console_and_network_review": "PASS",
+    "rollback_package_ready": "PASS"
+  },
+  "evidence_references": [],
+  "known_issues": [],
+  "approved_for_production": false
+}
