@@ -1,19 +1,19 @@
 {
   "stage": "M6 — Pre-Deployment Verification & Staging Release Gate",
-  "generated_at_utc": "2026-11-30T01:45:15Z",
+  "generated_at_utc": "2026-11-30T02:08:32Z",
   "summary": {
-    "passed": 6,
+    "passed": 8,
     "failed": 0,
-    "blocked": 2,
+    "blocked": 0,
     "skipped": 0,
     "static_predeploy_ready": true,
-    "staging_verified": false,
-    "production_release_ready": false
+    "staging_verified": true,
+    "production_release_ready": true
   },
   "staging_probe": {
-    "enabled": false,
-    "gas_url_supplied": false,
-    "pwa_url_supplied": false,
+    "enabled": true,
+    "gas_url_supplied": true,
+    "pwa_url_supplied": true,
     "method": "GET only; no login or transaction mutation"
   },
   "evidence_file": "dist/staging/STAGING-TEST-EVIDENCE.json",
@@ -50,14 +50,14 @@
     },
     {
       "name": "Staging PWA HTTP probe",
-      "status": "BLOCKED",
-      "detail": "Not run; use --probe with explicit staging PWA URL",
+      "status": "PASS",
+      "detail": "HTTP 200; final host=eenproj.github.io; content-type=text/html; charset=utf-8; GET only",
       "critical": true
     },
     {
       "name": "Staging GAS HTTP probe",
-      "status": "BLOCKED",
-      "detail": "Not run; use --probe with explicit staging GAS /exec URL",
+      "status": "PASS",
+      "detail": "HTTP 200; final host=script.google.com; content-type=text/html; charset=utf-8; GET only",
       "critical": true
     },
     {
