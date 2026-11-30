@@ -803,7 +803,14 @@ function page(p){
   const featureLoad=window.ApotekFeatureLoader?window.ApotekFeatureLoader.loadForPage(p):Promise.resolve();
   featureLoad.then(()=>{
     if(CURRENT_PAGE!==p)return;
-    const f={dashboard:renderDashboard,produk:renderProduk,kategori:renderSimpleMaster.bind(null,'kategori'),satuan:renderSimpleMaster.bind(null,'satuan'),rak:renderSimpleMaster.bind(null,'rak'),supplier:renderSupplier,users:renderUsers,rencana:renderRencana,pesanan:renderPesananPembelian,pembelian:renderPembelian,returBeli:renderReturBeli,kasir:renderKasir,penjualan:renderPenjualan,returJual:renderReturJual,stok:renderStok,opname:renderOpname,kartuStok:renderKartuStokMutasi,laporan:renderLaporan,profilApotek:renderProfilApotek,pengaturan:renderPengaturan,backupRestore:renderBackupRestore,printerStruk:renderPrinterStruk,auditLog:renderAuditLog,licenses:renderLicenseManagement,tenants:renderTenantManagement,systemHealthDashboard:renderSystemHealthIntegrityDashboard_,systemHealth:renderSystemHealthCenter,dataIntegrity:renderDataIntegrityCenter,dataArchiving:renderDataArchivingCenter};
+    const f={
+      dashboard:()=>renderDashboard(),produk:()=>renderProduk(),kategori:()=>renderSimpleMaster('kategori'),satuan:()=>renderSimpleMaster('satuan'),rak:()=>renderSimpleMaster('rak'),supplier:()=>renderSupplier(),
+      users:()=>renderUsers(),rencana:()=>renderRencana(),pesanan:()=>renderPesananPembelian(),pembelian:()=>renderPembelian(),returBeli:()=>renderReturBeli(),
+      kasir:()=>renderKasir(),penjualan:()=>renderPenjualan(),returJual:()=>renderReturJual(),stok:()=>renderStok(),opname:()=>renderOpname(),kartuStok:()=>renderKartuStokMutasi(),
+      laporan:()=>renderLaporan(),profilApotek:()=>renderProfilApotek(),pengaturan:()=>renderPengaturan(),backupRestore:()=>renderBackupRestore(),printerStruk:()=>renderPrinterStruk(),
+      auditLog:()=>renderAuditLog(),licenses:()=>renderLicenseManagement(),tenants:()=>renderTenantManagement(),systemHealthDashboard:()=>renderSystemHealthIntegrityDashboard_(),
+      systemHealth:()=>renderSystemHealthCenter(),dataIntegrity:()=>renderDataIntegrityCenter(),dataArchiving:()=>renderDataArchivingCenter()
+    };
     if(f[p]){
       const result=f[p]();
       Promise.resolve(result).then(()=>{if(CURRENT_PAGE===p){$('view').dataset.pageReady='1';window.ApotekPerformanceMonitor?.endNavigation(p,'READY');}}).catch(e=>{if(CURRENT_PAGE===p){window.ApotekPerformanceMonitor?.endNavigation(p,'RENDER_FAILED');$('view').innerHTML='<div class="card"><div class="error">'+esc(e?.message||e||'Gagal memuat menu.')+'</div></div>';}});
