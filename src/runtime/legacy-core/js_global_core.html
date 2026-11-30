@@ -2,6 +2,10 @@
 <script>
 const APOTEK_PWA_MODE=window.APOTEK_PWA_MODE===true;
 let TOKEN='', USER=null, DATA=null, CART=[], APOTEK_PROFILE=null;
+// Runtime access state is initialized before any sidebar/bootstrap callback can run.
+let FEATURE_ACCESS={};
+let FEATURE_LABELS={};
+let FEATURE_ACCESS_READY=false;
 function hasPwaSession_(){return !!(APOTEK_PWA_MODE&&window.ApotekApiBridge&&window.ApotekApiBridge.isAuthenticated());}
 function setPwaSessionSentinel_(){TOKEN=hasPwaSession_()?'PWA_SESSION':'';}
 let ACTIVE_TENANT_CODE=String(localStorage.getItem('apotek_tenant_code')||'DEFAULT').trim().toUpperCase();
@@ -766,9 +770,6 @@ function initSidebarGroups(){
 }
 
 let CURRENT_PAGE='';
-let FEATURE_ACCESS={};
-let FEATURE_LABELS={};
-let FEATURE_ACCESS_READY=false;
 function canShowTransactionAction(feature){const role=String(USER?.role||'').toUpperCase();if(role==='ADMIN'||role==='KASIR')return true;return FEATURE_ACCESS_READY&&(FEATURE_ACCESS[role]||[]).includes(feature);}
 function hasClientFeatureAccess(feature){const role=String(USER?.role||'').toUpperCase();return role==='ADMIN'||(FEATURE_ACCESS_READY&&(FEATURE_ACCESS[role]||[]).includes(feature));}
 function page(p){
