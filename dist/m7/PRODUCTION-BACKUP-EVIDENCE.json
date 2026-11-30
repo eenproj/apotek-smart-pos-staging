@@ -1,0 +1,38 @@
+
+{
+  "environment": "production",
+  "backup_type": "pre-deployment-full-backup",
+
+  "backup_ref": {
+    "spreadsheet_backup_id": "1wuwib_AyK_IUG3HaaNfbFhkuj3RcI8CrIGDrMfiKRd8",
+    "gas_deployment_id": "https://script.google.com/macros/s/AKfycbxhtRJl_oxPdQDS5adWc7b6sANfeDkEcdhuqfkaZb85gSPPcoPyVKRmD9fyinjLkunw1Q/exec",
+    "gas_version": "6eea6d9e5b6240b41c66e14de33865c0352a84a42ba4644f0f7d9aa209692ad6",
+    "pwa_commit_sha": "0fbb25cb7fa7aa7451790be913dcf7c43d9b2b98e2cb50a161ca428371d84b1f"
+  },
+
+  "created_at": "2026-11-30T09:22:00+07:00",
+  "verified_by": "een",
+
+  "components": [
+    "spreadsheet_data",
+    "gas_previous_version",
+    "pwa_previous_commit"
+  ],
+
+  "restore_tested": true,
+  "restore_verified_by": "een",
+  "restore_tested_at": "2026-11-30T09:22:00+07:00",
+  "restore_test_environment": "isolated-test-copy",
+
+  "restore_evidence": {
+    "target_spreadsheet_id": "1JeU2HIMChzd0F06v2uGDRNJyDyRIlL-d3UKt-oMrbgs",
+    "master_product": "PASS",
+    "transactions": "PASS",
+    "batch_and_stock": "PASS",
+    "tenant_isolation": "PASS",
+    "data_consistency": "PASS"
+  },
+
+  "restore_result": "PASS",
+  "notes": "Restore dry-run dilakukan pada spreadsheet pengujian terisolasi. Database produksi tidak diubah."
+}
