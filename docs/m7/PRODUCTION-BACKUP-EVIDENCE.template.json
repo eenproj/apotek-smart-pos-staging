@@ -1,0 +1,14 @@
+{
+  "environment": "production",
+  "backup_type": "pre-deployment-full-backup",
+  "backup_ref": "REPLACE_WITH_PRIVATE_DRIVE_BACKUP_REFERENCE",
+  "created_at": "YYYY-MM-DDTHH:MM:SS+07:00",
+  "verified_by": "OPERATOR",
+  "restore_tested": false,
+  "components": [
+    "spreadsheet_data",
+    "gas_previous_version",
+    "pwa_previous_commit"
+  ],
+  "notes": "Do not mark restore_tested true until restore/readability has actually been verified. Keep backup reference private."
+}
