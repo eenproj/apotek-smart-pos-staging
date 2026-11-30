@@ -1,19 +1,19 @@
 {
   "stage": "M6 — Pre-Deployment Verification & Staging Release Gate",
-  "generated_at_utc": "2026-11-29T17:15:06Z",
+  "generated_at_utc": "2026-11-30T01:45:15Z",
   "summary": {
-    "passed": 7,
+    "passed": 6,
     "failed": 0,
-    "blocked": 1,
+    "blocked": 2,
     "skipped": 0,
     "static_predeploy_ready": true,
     "staging_verified": false,
     "production_release_ready": false
   },
   "staging_probe": {
-    "enabled": true,
-    "gas_url_supplied": true,
-    "pwa_url_supplied": true,
+    "enabled": false,
+    "gas_url_supplied": false,
+    "pwa_url_supplied": false,
     "method": "GET only; no login or transaction mutation"
   },
   "evidence_file": "dist/staging/STAGING-TEST-EVIDENCE.json",
@@ -39,7 +39,7 @@
     {
       "name": "PWA entry and runtime assets",
       "status": "PASS",
-      "detail": "bundle=1118131 bytes; bridge/config present; configured GAS URL is HTTPS",
+      "detail": "bundle=1119007 bytes; bridge/config present; configured GAS URL is HTTPS",
       "critical": true
     },
     {
@@ -50,20 +50,20 @@
     },
     {
       "name": "Staging PWA HTTP probe",
-      "status": "PASS",
-      "detail": "HTTP 200; final host=eenproj.github.io; content-type=text/html; charset=utf-8; GET only",
+      "status": "BLOCKED",
+      "detail": "Not run; use --probe with explicit staging PWA URL",
       "critical": true
     },
     {
       "name": "Staging GAS HTTP probe",
-      "status": "PASS",
-      "detail": "HTTP 200; final host=script.google.com; content-type=text/html; charset=utf-8; GET only",
+      "status": "BLOCKED",
+      "detail": "Not run; use --probe with explicit staging GAS /exec URL",
       "critical": true
     },
     {
       "name": "Staging functional test evidence",
-      "status": "BLOCKED",
-      "detail": "evidence file not found: dist/staging/STAGING-TEST-EVIDENCE.json",
+      "status": "PASS",
+      "detail": "16 required test cases explicitly marked PASS; tester and timestamp recorded",
       "critical": true
     }
   ],
