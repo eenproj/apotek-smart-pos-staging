@@ -5090,15 +5090,7 @@ body:has(#app.product-scanner-locked) .modal-backdrop{pointer-events:none!import
 <!-- APOTEK Event Listener & Resource Lifecycle Manager -->
 <script>
 (function installApotekLifecycle_(global){
-  // Compatibility alias for the legacy core, which uses the bare identifier.
-  // Keep the alias synchronized even when the lifecycle manager was installed earlier.
-  function exposeLegacyLifecycleAlias_(){
-    if(global.ApotekLifecycle) global.APOTEK_LIFECYCLE=global.ApotekLifecycle;
-  }
-  if(global.ApotekLifecycle && global.ApotekLifecycle.version >= 1){
-    exposeLegacyLifecycleAlias_();
-    return;
-  }
+  if(global.ApotekLifecycle && global.ApotekLifecycle.version >= 1) return;
 
   const resources = new Map();
   const scopeIndex = new Map();
@@ -5210,7 +5202,6 @@ body:has(#app.product-scanner-locked) .modal-backdrop{pointer-events:none!import
   const api={version:1,listen,interval,timeout,observe,track,disposeScope,disposeAll,stats,
     clearKey(key){const record=Array.from(resources.values()).find(x=>x.key===key);return record?disposeRecord(record):false;}};
   global.ApotekLifecycle=api;
-  exposeLegacyLifecycleAlias_();
 
   // App-wide resources are released when the document is permanently leaving.
   global.addEventListener('pagehide',function(event){
@@ -5372,10 +5363,6 @@ body:has(#app.product-scanner-locked) .modal-backdrop{pointer-events:none!import
 <script>
 const APOTEK_PWA_MODE=window.APOTEK_PWA_MODE===true;
 let TOKEN='', USER=null, DATA=null, CART=[], APOTEK_PROFILE=null;
-// Runtime access state is initialized before any sidebar/bootstrap callback can run.
-let FEATURE_ACCESS={};
-let FEATURE_LABELS={};
-let FEATURE_ACCESS_READY=false;
 function hasPwaSession_(){return !!(APOTEK_PWA_MODE&&window.ApotekApiBridge&&window.ApotekApiBridge.isAuthenticated());}
 function setPwaSessionSentinel_(){TOKEN=hasPwaSession_()?'PWA_SESSION':'';}
 let ACTIVE_TENANT_CODE=String(localStorage.getItem('apotek_tenant_code')||'DEFAULT').trim().toUpperCase();
@@ -6140,6 +6127,9 @@ function initSidebarGroups(){
 }
 
 let CURRENT_PAGE='';
+let FEATURE_ACCESS={};
+let FEATURE_LABELS={};
+let FEATURE_ACCESS_READY=false;
 function canShowTransactionAction(feature){const role=String(USER?.role||'').toUpperCase();if(role==='ADMIN'||role==='KASIR')return true;return FEATURE_ACCESS_READY&&(FEATURE_ACCESS[role]||[]).includes(feature);}
 function hasClientFeatureAccess(feature){const role=String(USER?.role||'').toUpperCase();return role==='ADMIN'||(FEATURE_ACCESS_READY&&(FEATURE_ACCESS[role]||[]).includes(feature));}
 function page(p){

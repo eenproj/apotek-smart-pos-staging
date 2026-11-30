@@ -1,7 +1,15 @@
 <!-- APOTEK Event Listener & Resource Lifecycle Manager -->
 <script>
 (function installApotekLifecycle_(global){
-  if(global.ApotekLifecycle && global.ApotekLifecycle.version >= 1) return;
+  // Compatibility alias for the legacy core, which uses the bare identifier.
+  // Keep the alias synchronized even when the lifecycle manager was installed earlier.
+  function exposeLegacyLifecycleAlias_(){
+    if(global.ApotekLifecycle) global.APOTEK_LIFECYCLE=global.ApotekLifecycle;
+  }
+  if(global.ApotekLifecycle && global.ApotekLifecycle.version >= 1){
+    exposeLegacyLifecycleAlias_();
+    return;
+  }
 
   const resources = new Map();
   const scopeIndex = new Map();
@@ -113,6 +121,7 @@
   const api={version:1,listen,interval,timeout,observe,track,disposeScope,disposeAll,stats,
     clearKey(key){const record=Array.from(resources.values()).find(x=>x.key===key);return record?disposeRecord(record):false;}};
   global.ApotekLifecycle=api;
+  exposeLegacyLifecycleAlias_();
 
   // App-wide resources are released when the document is permanently leaving.
   global.addEventListener('pagehide',function(event){

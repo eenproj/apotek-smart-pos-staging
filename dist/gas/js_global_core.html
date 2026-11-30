@@ -2,6 +2,12 @@
 <script>
 const APOTEK_PWA_MODE=window.APOTEK_PWA_MODE===true;
 let TOKEN='', USER=null, DATA=null, CART=[], APOTEK_PROFILE=null;
+// Runtime access state is initialized before any sidebar/bootstrap callback can run.
+let FEATURE_ACCESS={};
+let FEATURE_LABELS={};
+let FEATURE_ACCESS_READY=false;
+// Return-sale cart state must exist before showLoginScreen() can reset it.
+let RETURN_SALE_CART=[];
 function hasPwaSession_(){return !!(APOTEK_PWA_MODE&&window.ApotekApiBridge&&window.ApotekApiBridge.isAuthenticated());}
 function setPwaSessionSentinel_(){TOKEN=hasPwaSession_()?'PWA_SESSION':'';}
 let ACTIVE_TENANT_CODE=String(localStorage.getItem('apotek_tenant_code')||'DEFAULT').trim().toUpperCase();
@@ -766,9 +772,6 @@ function initSidebarGroups(){
 }
 
 let CURRENT_PAGE='';
-let FEATURE_ACCESS={};
-let FEATURE_LABELS={};
-let FEATURE_ACCESS_READY=false;
 function canShowTransactionAction(feature){const role=String(USER?.role||'').toUpperCase();if(role==='ADMIN'||role==='KASIR')return true;return FEATURE_ACCESS_READY&&(FEATURE_ACCESS[role]||[]).includes(feature);}
 function hasClientFeatureAccess(feature){const role=String(USER?.role||'').toUpperCase();return role==='ADMIN'||(FEATURE_ACCESS_READY&&(FEATURE_ACCESS[role]||[]).includes(feature));}
 function page(p){
@@ -3537,7 +3540,6 @@ function printReceiptModal(){return ReceiptPrintController.print();}
 
 let SALE_RETURN_LOOKUP_SEQ=0;
 async function loadSaleReturnItems(){const no=$('rjStruk').value.trim(),pid=$('rjProduk').value;if(!no||!pid)return;const seq=++SALE_RETURN_LOOKUP_SEQ;try{const result=await call('getSaleReturnEligibility',TOKEN,no,pid);if(seq!==SALE_RETURN_LOOKUP_SEQ||CURRENT_PAGE!=='returJual')return;$('rjBatch').innerHTML=(result?.batches||[]).map(x=>`<option value="${esc(x.NoBatch)}">${esc(x.NoBatch)} | dapat diretur ${x.QtyDapatDiretur}</option>`).join('')||'<option value="">Tidak ada batch</option>';}catch(e){showToast('Gagal memuat batch retur: '+(e.message||e),'error')}}
-let RETURN_SALE_CART=[];
 function addReturnSaleItem(){const pid=$('rjProduk').value,b=$('rjBatch').value;if(!pid||!b)return customAlert('Pilih produk dan batch.');const p=DATA.master.produk.find(x=>x.ID===pid),x={ProdukID:pid,NamaProduk:p.NamaProduk,NoBatch:b,Qty:Number($('rjQty').value),Customer:$('rjCustomer').value,Alasan:$('rjAlasan').value};if(x.Qty<=0)return customAlert('Qty tidak valid.');RETURN_SALE_CART.push(x);renderSaleReturnCart()}
 
 /* Stage 2: renderer moved to a feature partial. */
