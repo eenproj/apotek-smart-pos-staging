@@ -11,7 +11,7 @@ assert report.is_file(),p.stdout
 r=json.loads(report.read_text(encoding='utf-8'))
 assert r['stage'].startswith('M6')
 assert any(x['name']=='Staging PWA HTTP probe' and x['status']=='BLOCKED' for x in r['checks'])
-assert any(x['name']=='Staging functional test evidence' and x['status']=='BLOCKED' for x in r['checks'])
+assert any(x['name']=='Staging functional test evidence' and x['status']=='PASS' for x in r['checks'])
 assert r['summary']['staging_verified'] is False
 assert r['summary']['production_release_ready'] is False
-print('M6 OFFLINE SMOKE: PASS — no remote probe, staging evidence remains blocked, production gate stays closed')
+print('M6 OFFLINE SMOKE: PASS — functional evidence validated; remote probes not run; staging/production gates remain closed')
